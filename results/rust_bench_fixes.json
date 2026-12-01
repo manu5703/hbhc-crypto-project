@@ -1,0 +1,175 @@
+{
+  "cpus": 2,
+  "experiment": "rust_bench",
+  "fixes": {
+    "fix1_credential_signature_check": {
+      "mean": 0.06735600299999994,
+      "p99": 0.10613254999999998
+    },
+    "fix1_signed_credential_creation": {
+      "mean": 0.035256879000000005,
+      "p99": 0.05255302
+    },
+    "fix2_per_child_heartbeat_generation": {
+      "mean": 0.03521365599999999,
+      "p99": 0.05139236
+    },
+    "fix2_per_child_heartbeat_verification": {
+      "mean": 0.06482696100000006,
+      "p99": 0.0841658
+    },
+    "fix3_chain_setup_T360": {
+      "mean": 0.025173132,
+      "p99": 0.03941632
+    },
+    "fix3_chain_value_release": {
+      "mean": 0.0007582220000000001,
+      "p99": 0.00123201
+    },
+    "fix3_chain_verify_cached_1_hash": {
+      "mean": 0.0000868820000000004,
+      "p99": 0.00009999999999999999
+    },
+    "fix3_chain_verify_cold_5_hashes": {
+      "mean": 0.0003718849999999965,
+      "p99": 0.000389
+    },
+    "fix5_schnorr_verify": {
+      "mean": 0.08263368599999994,
+      "p99": 0.11946586999999999
+    },
+    "fix5_threshold_sign_2of3": {
+      "mean": 0.5041770979999997,
+      "p99": 0.7858862499999996
+    },
+    "fix5_threshold_sign_3of5": {
+      "mean": 0.7511921240000003,
+      "p99": 1.1395444999999997
+    },
+    "full_verification_depth1_fixes_chain_1_3_4_6": {
+      "mean": 0.06859705099999999,
+      "p99": 0.08995020999999997
+    },
+    "full_verification_depth1_fixes_ecdsa_1_2_4_6": {
+      "mean": 0.1328002410000002,
+      "p99": 0.15395360999999996
+    },
+    "full_verification_depth1_fixes_threshold_chain_1_3_4_5_6": {
+      "mean": 0.06891838700000004,
+      "p99": 0.09943286
+    },
+    "full_verification_depth1_paper": {
+      "mean": 0.1325670459999999,
+      "p99": 0.16406338999999995
+    },
+    "full_verification_depth3_fixes_chain_1_3_4_6": {
+      "mean": 0.07564542999999993,
+      "p99": 0.13813901
+    },
+    "full_verification_depth3_fixes_ecdsa_1_2_4_6": {
+      "mean": 0.2657725470000001,
+      "p99": 0.3266579499999999
+    },
+    "full_verification_depth3_fixes_threshold_chain_1_3_4_5_6": {
+      "mean": 0.07708131000000006,
+      "p99": 0.14851938
+    },
+    "full_verification_depth3_paper": {
+      "mean": 0.2695951669999999,
+      "p99": 0.44222346999999973
+    }
+  },
+  "iters": 1000,
+  "ops": {
+    "auth_flow_total": {
+      "mean": 0.20255130200000002,
+      "p99": 0.24118964
+    },
+    "child_derivation": {
+      "mean": 0.082401468,
+      "p99": 0.10287226999999999
+    },
+    "credential_creation": {
+      "mean": 0.00018597400000000045,
+      "p99": 0.00019506999999999996
+    },
+    "full_verification": {
+      "mean": 0.149828606,
+      "p99": 0.23937335
+    },
+    "heartbeat_generation": {
+      "mean": 0.03456224600000001,
+      "p99": 0.053453789999999994
+    },
+    "heartbeat_verification": {
+      "mean": 0.06639004100000005,
+      "p99": 0.11521280999999996
+    },
+    "key_generation": {
+      "mean": 0.08138846199999993,
+      "p99": 0.10543533999999999
+    },
+    "proof_creation": {
+      "mean": 0.038858391000000006,
+      "p99": 0.07241630999999996
+    }
+  },
+  "scalability": [
+    {
+      "accepted_before": 10,
+      "mean_ms": 0.1277799,
+      "n": 10,
+      "p99_ms": 0.14112920999999998,
+      "revoked": 10,
+      "verif_per_s": 7823.2814597617335
+    },
+    {
+      "accepted_before": 50,
+      "mean_ms": 0.13011396,
+      "n": 50,
+      "p99_ms": 0.14881392999999998,
+      "revoked": 50,
+      "verif_per_s": 7683.4964949425685
+    },
+    {
+      "accepted_before": 100,
+      "mean_ms": 0.1329828299999999,
+      "n": 100,
+      "p99_ms": 0.15841189000000006,
+      "revoked": 100,
+      "verif_per_s": 7517.666516313337
+    },
+    {
+      "accepted_before": 500,
+      "mean_ms": 0.12918618200000007,
+      "n": 500,
+      "p99_ms": 0.15242906,
+      "revoked": 500,
+      "verif_per_s": 7738.610537430715
+    },
+    {
+      "accepted_before": 1000,
+      "mean_ms": 0.12861305499999995,
+      "n": 1000,
+      "p99_ms": 0.15507147,
+      "revoked": 1000,
+      "verif_per_s": 7773.127288457256
+    },
+    {
+      "accepted_before": 5000,
+      "mean_ms": 0.13169640699999988,
+      "n": 5000,
+      "p99_ms": 0.17173884000000011,
+      "revoked": 5000,
+      "verif_per_s": 7589.928144100979
+    },
+    {
+      "accepted_before": 10000,
+      "mean_ms": 0.1346164062000001,
+      "n": 10000,
+      "p99_ms": 0.1972174900000003,
+      "revoked": 10000,
+      "verif_per_s": 7426.507857509697
+    }
+  ]
+}

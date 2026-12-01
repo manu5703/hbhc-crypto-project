@@ -1,0 +1,125 @@
+Delta_h=2s  W_max=6s  zombie bound=8s
+
+==============================================================================
+ATTACK 1: Forged agent from a sniffed heartbeat  [Fix 1: signed credentials]
+Purpose of the fix: only a real parent can create a child
+==============================================================================
+BEFORE (paper's protocol):
+  honest worker-1 authenticates:          ACCEPTED
+  Mallory's invented credential:          ACCEPTED
+AFTER (fix on):
+  honest worker-1 authenticates:          ACCEPTED
+  Mallory's invented credential:          DENIED (bad_credential_signature)
+  ...with worker-1's parent_sig copied:   DENIED (bad_credential_signature)
+
+==============================================================================
+ATTACK 2: Selective-revocation bypass  [Fix 2: per-child heartbeats]
+Purpose of the fix: a heartbeat signed for one child is useless to any other
+==============================================================================
+BEFORE (paper's protocol):
+  t=3   coordinator withholds heartbeats from worker-2
+  t=20  worker-2 with its own (old) heartbeat:  DENIED (stale_heartbeat)
+  t=20  worker-2 using worker-1's heartbeat:    ACCEPTED
+  t=20  worker-1 (still authorised):            ACCEPTED
+AFTER (fix on):
+  t=3   coordinator withholds heartbeats from worker-2
+  t=20  worker-2 with its own (old) heartbeat:  DENIED (stale_heartbeat)
+  t=20  worker-2 using worker-1's heartbeat:    DENIED (bad_heartbeat_signature)
+  t=20  worker-1 (still authorised):            ACCEPTED
+
+==============================================================================
+ATTACK 3: Ignoring an explicit revocation  [Fix 4: verifier remembers sentinels]
+Purpose of the fix: explicit revocation takes effect at once, even for a dishonest child
+==============================================================================
+BEFORE (paper's protocol):
+  t=20.5 coordinator sends a signed revocation sentinel
+  t=20.6  worker-1 replays its saved heartbeat:   ACCEPTED
+  t=22.0  worker-1 replays its saved heartbeat:   ACCEPTED
+  t=24.0  worker-1 replays its saved heartbeat:   ACCEPTED
+  t=26.0  worker-1 replays its saved heartbeat:   ACCEPTED
+  t=28.0  worker-1 replays its saved heartbeat:   DENIED (stale_heartbeat)
+  -> denied 7.5 s after the sentinel
+AFTER (fix on):
+  t=20.5 coordinator sends a signed revocation sentinel
+  t=20.6  worker-1 replays its saved heartbeat:   DENIED (revocation_sentinel)
+  -> denied 0.1 s after the sentinel
+
+==============================================================================
+ATTACK 4: Clock rollback revives a revoked agent  [Fix 4: clock high-water mark]
+Purpose of the fix: a verifier whose clock is wound back fails closed
+==============================================================================
+BEFORE (paper's protocol):
+  t=20  coordinator revoked (implicit)
+  t=40  worker-1 replays saved heartbeat:              DENIED (stale_heartbeat)
+  t=40  verifier clock pushed back 19 s (reads t=21)
+  t=40  worker-1 replays saved heartbeat again:        ACCEPTED
+AFTER (fix on):
+  t=20  coordinator revoked (implicit)
+  t=40  worker-1 replays saved heartbeat:              DENIED (stale_heartbeat)
+  t=40  verifier clock pushed back 19 s (reads t=21)
+  t=40  worker-1 replays saved heartbeat again:        DENIED (clock_rollback)
+
+==============================================================================
+ATTACK 4b: Spoofed time source  [Fix 4: authenticated time]
+Purpose of the fix: the verifier only trusts signed time from a majority of pinned sources
+==============================================================================
+BEFORE (plain clock, paper's protocol):
+  t=40  coordinator revoked at t=20; a fresh verifier (no history) starts now
+  t=40  Mallory answers the clock's time query with t=21
+        verifier's clock reads t=21
+  t=40  worker-1 replays saved heartbeat:              ACCEPTED
+AFTER (fix on):
+  t=40  coordinator revoked at t=20; a fresh verifier (no history) starts now
+  t=40  Mallory answers for time-0 with t=21, signed with her own key
+        verifier's clock reads t=40, rejected replies: 1
+  t=40  worker-1 replays saved heartbeat:              DENIED (stale_heartbeat)
+
+==============================================================================
+ATTACK 5: Out-of-scope action and over-granting  [Fix 6 (+Fix 1): signed scopes]
+Purpose of the fix: an agent can only do what it was granted, never more than its parent
+==============================================================================
+BEFORE (paper's protocol):
+  worker-1 (scope read:files) does read:files:         ACCEPTED
+  worker-1 (scope read:files) does send:email:         ACCEPTED
+  worker-2 granted delete:database, which coordinator
+    never had, does delete:database:                   ACCEPTED
+AFTER (fix on):
+  worker-1 (scope read:files) does read:files:         ACCEPTED
+  worker-1 (scope read:files) does send:email:         DENIED (action_out_of_scope)
+  worker-2 granted delete:database, which coordinator
+    never had, does delete:database:                   DENIED (scope_escalation)
+
+==============================================================================
+ATTACK 6: Root signing key stolen  [Fix 5: threshold root]
+Purpose of the fix: no single stolen key or rogue operator can sign as the root
+==============================================================================
+BEFORE (one root key, Fix 1 on):
+  root key on one server; Mallory steals it
+  Mallory signs a 'backdoor' agent as root:            ACCEPTED
+  honest coordinator still works:                      ACCEPTED
+AFTER (fix on):
+  root key split 2-of-3 among three operators; Mallory steals operator 1's share
+  Mallory signs a 'backdoor' agent as root:            DENIED (bad_credential_signature)
+  honest coordinator still works:                      ACCEPTED
+
+==============================================================================
+ATTACK 7: Hash-chain heartbeats  [Fix 3]
+Purpose of the fix: smaller, much cheaper heartbeats with built-in expiry
+==============================================================================
+BEFORE (ECDSA heartbeats, Fix 1 on):
+  heartbeat type on the wire: Heartbeat, 168 B
+  worker-1 authenticates:                              ACCEPTED
+  Mallory invents the next heartbeat value:            DENIED (bad_heartbeat_signature)
+  prove + verify, depth 2 (warm caches):              4.82 ms
+AFTER (hash-chain heartbeats):
+  heartbeat type on the wire: ChainHeartbeat, 40 B
+  worker-1 authenticates:                              ACCEPTED
+  Mallory invents the next heartbeat value:            DENIED (bad_chain_value)
+  prove + verify, depth 2 (warm caches):              1.90 ms
+Micro-benchmark (Python):
+  heartbeat on the wire:      ECDSA 168 B   ->  hash chain 40 B
+  verify one heartbeat:       ECDSA  1487.0 us ->  hash chain   0.6 us (cached),   2.6 us (cold, 5 hashes)
+  speed-up (cached):          2315x
+  after revocation at i=5: attacker's x_6 guess verifies? False
+  replaying x_5 as x_6 verifies?                 False
+  value for epoch T+1=361 (past expiry) verifies?    False

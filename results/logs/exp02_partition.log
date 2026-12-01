@@ -1,0 +1,11 @@
+| heartbeat age (epochs) | time   | result                   |
+|------------------------|--------|--------------------------|
+| 0                      | 1.0 s  | accept                   |
+| 1                      | 3.0 s  | accept                   |
+| 2                      | 5.0 s  | accept                   |
+| 3                      | 7.0 s  | accept                   |
+| 4                      | 9.0 s  | reject (stale_heartbeat) |
+| 5                      | 11.0 s | reject (stale_heartbeat) |
+| 6                      | 13.0 s | reject (stale_heartbeat) |
+first rejected age 4 -> revoked by 8 s; matches paper: True
+[saved] /Users/u1567499/hbhc/results/exp02_partition.json

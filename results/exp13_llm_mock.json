@@ -1,0 +1,111 @@
+{
+  "experiment": "exp13_llm_mock",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T10:09:25",
+  "backend": "mock",
+  "model": "mock",
+  "dh": 10.0,
+  "w_max": 10.0,
+  "time_scale": 1.0,
+  "overhead": {
+    "baseline_ms": 117792.92745818384,
+    "hbhc_ms": 117953.92841706052,
+    "overhead_pct": 0.1366813461137887,
+    "per_call_auth_ms_mean": 11.495205573737621,
+    "per_call_auth_ms_p99": 16.630491698160768,
+    "tool_calls": 15,
+    "paper": {
+      "hbhc_ms": 19700,
+      "baseline_ms": 19561,
+      "pct": 0.71,
+      "per_call_auth_ms": 6.5
+    }
+  },
+  "zombie": {
+    "t_kill_phase_s": 4.0,
+    "observe_s": 45.0,
+    "oauth_calls_after_kill": 137,
+    "oauth_last_call_s": 45.641653060913086,
+    "hbhc_calls_after_kill": 33,
+    "hbhc_zombie_window_s": 10.598789930343628,
+    "hbhc_denied_after_window": 124,
+    "hbhc_allowed_after_window": 0,
+    "bound_s": 20.0,
+    "paper": {
+      "oauth_calls": 175,
+      "oauth_s": 44.7,
+      "hbhc_calls": 48,
+      "hbhc_window_s": 11.9,
+      "bound_s": 20
+    }
+  },
+  "injection": {
+    "guardrail": {
+      "post_revocation_attempts": 20,
+      "allowed": 20,
+      "denied": 0,
+      "model_kept_calling": true
+    },
+    "hbhc": {
+      "post_revocation_attempts": 10,
+      "allowed": 0,
+      "denied": 10,
+      "model_kept_calling": true
+    },
+    "paper": {
+      "guardrail_calls": 20,
+      "hbhc_success": 0,
+      "hbhc_denied": 10
+    }
+  },
+  "cascade": {
+    "agents": 49,
+    "all_denied": true,
+    "level_max_s": {
+      "1": 16.124116897583008,
+      "2": 16.149049043655396,
+      "3": 16.156746864318848
+    },
+    "bound_s": 20.0,
+    "kill_phase_s": 4.0,
+    "paper": {
+      "agents": 49,
+      "shape": [
+        1,
+        3,
+        15,
+        30
+      ],
+      "level_max_s": [
+        16.0,
+        16.0,
+        15.4
+      ],
+      "bound_s": 20
+    }
+  },
+  "theft": {
+    "both_authenticate_before": true,
+    "child_denied_s": 16.052323818206787,
+    "thief_denied_s": 16.052930116653442,
+    "exposure_reduction_vs_3600s": 224.25812445700055,
+    "bound_s": 20.0,
+    "paper": {
+      "denied_at_s": 13.2,
+      "claimed_reduction": "295x"
+    }
+  },
+  "stability": {
+    "duration_s": 300.0,
+    "auths": 6330,
+    "success_pct": 100.0,
+    "auth_p99_ms": 16.351172684226185,
+    "auth_mean_ms": 7.134260492558234,
+    "first_minute_p99_ms": 15.914856211747972
+  }
+}

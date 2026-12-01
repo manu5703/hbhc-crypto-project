@@ -1,0 +1,62 @@
+{
+  "experiment": "exp09_gossip",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:45:20",
+  "loss": 0.1,
+  "seeds": 50,
+  "fanout": {
+    "2": {
+      "mean_pct": 19.915151515151514,
+      "min_pct": 8.454545454545455,
+      "max_pct": 29.424242424242426,
+      "single_run_pct": 21.494949494949495,
+      "mean_unreachable_nodes": 19.52,
+      "runs_with_zero_fprr": 0
+    },
+    "3": {
+      "mean_pct": 5.668686868686868,
+      "min_pct": 0.050505050505050504,
+      "max_pct": 11.16161616161616,
+      "single_run_pct": 0.050505050505050504,
+      "mean_unreachable_nodes": 5.58,
+      "runs_with_zero_fprr": 0
+    },
+    "4": {
+      "mean_pct": 1.8957575757575755,
+      "min_pct": 0.0,
+      "max_pct": 6.070707070707071,
+      "single_run_pct": 0.0,
+      "mean_unreachable_nodes": 1.86,
+      "runs_with_zero_fprr": 4
+    },
+    "5": {
+      "mean_pct": 0.671919191919192,
+      "min_pct": 0.0,
+      "max_pct": 3.0303030303030303,
+      "single_run_pct": 0.0,
+      "mean_unreachable_nodes": 0.66,
+      "runs_with_zero_fprr": 16
+    },
+    "6": {
+      "mean_pct": 0.16303030303030305,
+      "min_pct": 0.0,
+      "max_pct": 1.02020202020202,
+      "single_run_pct": 0.010101010101010102,
+      "mean_unreachable_nodes": 0.16,
+      "runs_with_zero_fprr": 37
+    },
+    "8": {
+      "mean_pct": 0.10141414141414141,
+      "min_pct": 0.0,
+      "max_pct": 1.0101010101010102,
+      "single_run_pct": 0.0,
+      "mean_unreachable_nodes": 0.1,
+      "runs_with_zero_fprr": 43
+    }
+  }
+}

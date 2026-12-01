@@ -1,0 +1,43 @@
+{
+  "experiment": "exp01_zombie_window",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:46:21",
+  "definition": "revocation -> first failed authentication",
+  "poll_s": 0.05,
+  "dh2": {
+    "dh": 2.0,
+    "w_max": 6.0,
+    "bound": 8.0,
+    "realtime_worst_case_s": 8.031910181045532,
+    "sim_random_phase": {
+      "n": 300,
+      "mean": 7.010604931266505,
+      "p50": 7.013036557720192,
+      "p99": 7.962910228094486,
+      "min": 6.003632863614897,
+      "max": 7.991350437892745,
+      "stdev": 0.5847518748318062
+    }
+  },
+  "dh10": {
+    "dh": 10.0,
+    "w_max": 30.0,
+    "bound": 40.0,
+    "realtime_worst_case_s": 40.00542998313904,
+    "sim_random_phase": {
+      "n": 300,
+      "mean": 34.95216110118994,
+      "p50": 35.06850371296258,
+      "p99": 39.84162281444649,
+      "min": 30.0026203400286,
+      "max": 39.9726957331763,
+      "stdev": 2.849738069547326
+    }
+  },
+  "table": "| dh   | Wmax | bound | ours: real-time worst case | ours: sim random phase (n=300) | paper measured / bound |\n|------|------|-------|----------------------------|--------------------------------|------------------------|\n| 2 s  | 6 s  | 8 s   | 8.03 s                     | 6.00-7.99 s (mean 7.01)        | 7.8 s / 8.0 s          |\n| 10 s | 30 s | 40 s  | 40.01 s                    | 30.00-39.97 s (mean 34.95)     | 39.2 s / 40.0 s        |"
+}

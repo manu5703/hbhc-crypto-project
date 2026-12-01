@@ -1,0 +1,73 @@
+{
+  "experiment": "exp04_bandwidth",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:41:25",
+  "heartbeat_bytes": 168,
+  "cells": {
+    "10@2": {
+      "analytic_Bps": 840.0,
+      "measured_Bps": 834.4
+    },
+    "10@10": {
+      "analytic_Bps": 168.0,
+      "measured_Bps": 162.4
+    },
+    "10@30": {
+      "analytic_Bps": 56.0,
+      "measured_Bps": 50.4
+    },
+    "50@2": {
+      "analytic_Bps": 4200.0,
+      "measured_Bps": 4172.0
+    },
+    "50@10": {
+      "analytic_Bps": 840.0,
+      "measured_Bps": 812.0
+    },
+    "50@30": {
+      "analytic_Bps": 280.0,
+      "measured_Bps": 252.0
+    },
+    "100@2": {
+      "analytic_Bps": 8400.0,
+      "measured_Bps": 8344.0
+    },
+    "100@10": {
+      "analytic_Bps": 1680.0,
+      "measured_Bps": 1624.0
+    },
+    "100@30": {
+      "analytic_Bps": 560.0,
+      "measured_Bps": 504.0
+    },
+    "500@2": {
+      "analytic_Bps": 42000.0,
+      "measured_Bps": null
+    },
+    "500@10": {
+      "analytic_Bps": 8400.0,
+      "measured_Bps": null
+    },
+    "500@30": {
+      "analytic_Bps": 2800.0,
+      "measured_Bps": null
+    },
+    "1000@2": {
+      "analytic_Bps": 84000.0,
+      "measured_Bps": null
+    },
+    "1000@10": {
+      "analytic_Bps": 16800.0,
+      "measured_Bps": null
+    },
+    "1000@30": {
+      "analytic_Bps": 5600.0,
+      "measured_Bps": null
+    }
+  }
+}

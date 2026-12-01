@@ -1,0 +1,38 @@
+{
+  "experiment": "exp06_edge_cases",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:44:35",
+  "mode": "sim",
+  "dh1_wmax3": {
+    "window_s": 4.0099999999999145,
+    "bound_s": 4.0
+  },
+  "dh1_wmax4": {
+    "window_s": 5.009999999999893,
+    "bound_s": 5.0
+  },
+  "three_level": {
+    "window_s": 8.000000000000185,
+    "bound_s": 8.0
+  },
+  "fifty_children": {
+    "all_denied_by_s": 8.000000000000185,
+    "bound_s": 8.0
+  },
+  "freshness": {
+    "-2": false,
+    "-1": false,
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": false,
+    "6": false
+  }
+}

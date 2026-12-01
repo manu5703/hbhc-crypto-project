@@ -1,0 +1,11 @@
+| test                      | result |
+|---------------------------|--------|
+| 1_in_order                | True   |
+| 2_replay_rejected         | True   |
+| 3_jump_k_accepted         | True   |
+| 4_jump_k_plus_1_rejected  | True   |
+| 5_zombie_auths_after_stop | 3      |
+| 5_zombie_window_s         | 30.0   |
+| 5_bound_s                 | 30.0   |
+| 5_ok                      | True   |
+[saved] /Users/u1567499/hbhc/results/exp10_sequence.json

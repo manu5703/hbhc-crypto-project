@@ -1,0 +1,13 @@
+Part A: accepted offsets 0..35 s (5 s steps); paper: 0..Wmax(30)
+    {-50: 'future_heartbeat', -45: 'future_heartbeat', -40: 'future_heartbeat', -35: 'future_heartbeat', -30: 'future_heartbeat', -25: 'future_heartbeat', -20: 'future_heartbeat', -15: 'future_heartbeat', -10: 'future_heartbeat', -5: 'future_heartbeat', 0: 'accept', 5: 'accept', 10: 'accept', 15: 'accept', 20: 'accept', 25: 'accept', 30: 'accept', 35: 'accept', 40: 'stale_heartbeat', 45: 'stale_heartbeat', 50: 'stale_heartbeat', 55: 'stale_heartbeat', 60: 'stale_heartbeat', 65: 'stale_heartbeat', 70: 'stale_heartbeat', 75: 'stale_heartbeat', 80: 'stale_heartbeat', 85: 'stale_heartbeat', 90: 'stale_heartbeat'}
+
+Part B: Table 7 (dh = 10 s, Wmax = 30 s, verifier lags by eps)
+| eps s | Wz (future check on) | live auths rejected | Wz (Alg. 3 as printed) | live auths rejected | bound s | vs OAuth 3600 s | paper Wz / bound / vs OAuth |
+|-------|----------------------|---------------------|------------------------|---------------------|---------|-----------------|-----------------------------|
+| 0     | 40.00                | 0.0%                | 40.00                  | 0.0%                | 40      | 90x             | 40 / 40 / 90x               |
+| 5     | 45.00                | 50.0%               | 45.00                  | 0.0%                | 45      | 80x             | 40 / 45 / 90x               |
+| 10    | 50.00                | 100.0%              | 50.00                  | 0.0%                | 50      | 72x             | 50 / 50 / 72x               |
+| 20    | 60.00                | 100.0%              | 60.00                  | 0.0%                | 60      | 60x             | 60 / 60 / 60x               |
+| 30    | 70.00                | 100.0%              | 70.00                  | 0.0%                | 70      | 51x             | 70 / 70 / 51x               |
+| 45    | 85.00                | 100.0%              | 85.00                  | 0.0%                | 85      | 42x             | 80 / 85 / 45x               |
+[saved] /Users/u1567499/hbhc/results/exp08_clock_skew.json

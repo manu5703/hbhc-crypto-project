@@ -1,0 +1,7 @@
+rust/target/
+python/.venv/
+zk/node_modules/
+zk/build/
+__pycache__/
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,8 @@
+| case                     | ours   | bound | paper measured / bound |
+|--------------------------|--------|-------|------------------------|
+| dh=1 s, Wmax=3 s         | 4.01 s | 4 s   | 4.68 s / 5.0 s         |
+| dh=1 s, Wmax=4 s         | 5.01 s | 5 s   | 4.68 s / 5.0 s         |
+| 3-level, grandchild      | 8.00 s | 8 s   | 8.16 s / 8 s           |
+| 50 children, last denied | 8.00 s | 8 s   | 9.04 s                 |
+freshness by age (negative = future): {-2: False, -1: False, 0: True, 1: True, 2: True, 3: True, 4: False, 5: False, 6: False}
+[saved] /Users/u1567499/hbhc/results/exp06_edge_cases.json

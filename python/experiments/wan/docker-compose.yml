@@ -1,0 +1,22 @@
+# Sec. 6.2.10 / Table 12: WAN-simulated verification.
+# Rust server and load generator in separate containers on a bridged network;
+# delay/loss injected with tc netem on the client container's interface.
+# Usage: see ./run_wan.sh
+services:
+  server:
+    build:
+      context: ../../../rust
+      dockerfile: Dockerfile
+    command: ["/app/hbhc-server", "--port", "8080", "--bind", "0.0.0.0"]
+    networks: [hbhc]
+  client:
+    build:
+      context: ../../../rust
+      dockerfile: Dockerfile
+    command: ["sleep", "infinity"]
+    cap_add: [NET_ADMIN]          # needed for tc netem
+    depends_on: [server]
+    networks: [hbhc]
+networks:
+  hbhc:
+    driver: bridge

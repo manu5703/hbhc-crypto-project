@@ -1,0 +1,283 @@
+"""Algorithm 3 (VerifyAuth).
+
+Inputs: proof, cached parent heartbeat key hpk_p, the issued challenge c, and
+local time t. Steps, in the paper's order:
+  1. reject if floor(t/Dh) - epoch > W_max/Dh                     (freshness)
+  2. recompute commitment = H(hpk_p || epoch); verify sigma_h       (heartbeat)
+  3. reject if cred.hb_binding != H(hpk_p || cred.id)              (binding)
+  4. rebuild proof_data = c || epoch || sigma_h; verify sigma_c    (child)
+No network access is used anywhere in this module (Theorem 2).
+"""
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from enum import Enum
+from typing import Optional
+
+from ecdsa import VerifyingKey
+
+from .clock import Clock, epoch_of
+from .credential import Credential, hb_binding, verify_cred_sig
+from .hashchain import verify_chain_value, verify_from_cache
+from .heartbeat import verify_heartbeat_sig
+from .params import EPOCH_SENTINEL, Params
+from .primitives import H, load_vk, verify_msg
+from .proof import AuthProof, proof_data
+
+
+class Reason(str, Enum):
+    OK = "ok"
+    STALE = "stale_heartbeat"
+    FUTURE = "future_heartbeat"
+    SENTINEL = "revocation_sentinel"
+    NO_CACHED_KEY = "no_cached_parent_key"      # Corollary 1: fail closed
+    BAD_HEARTBEAT_SIG = "bad_heartbeat_signature"
+    BAD_BINDING = "bad_binding"
+    BAD_CHILD_SIG = "bad_child_signature"
+    UNKNOWN_CHALLENGE = "unknown_or_used_challenge"
+    BROKEN_CHAIN = "broken_ancestor_chain"
+    MALFORMED = "malformed_proof"
+    NO_HEARTBEAT = "prover_has_no_heartbeat"   # prover side: nothing to present
+    # Improvements
+    BAD_CRED_SIG = "bad_credential_signature"   # Fix 1
+    CRED_EXPIRED = "credential_expired"         # Fix 1
+    CLOCK_ROLLBACK = "clock_rollback"           # Fix 4
+    OUT_OF_SCOPE = "action_out_of_scope"        # Fix 6
+    SCOPE_ESCALATION = "scope_escalation"       # Fix 6
+    BAD_CHAIN_VALUE = "bad_chain_value"         # Fix 3
+    CHAIN_EXHAUSTED = "chain_exhausted"         # Fix 3: credential lifetime over
+    CLOCK_UNTRUSTED = "clock_untrusted"         # Fix 4: no trusted time available
+
+
+@dataclass(frozen=True)
+class VerifyResult:
+    ok: bool
+    reason: Reason
+    level: int = 0  # 0 = immediate parent link, k = k-th ancestor link
+
+    def __bool__(self) -> bool:
+        return self.ok
+
+
+OK = VerifyResult(True, Reason.OK)
+
+
+def freshness(epoch: int, now_epoch: int, params: Params) -> Optional[Reason]:
+    """Algorithm 3 line 1, plus the future-epoch rejection reported in Sec. 6.2.6."""
+    if epoch == EPOCH_SENTINEL:
+        return Reason.SENTINEL
+    if now_epoch - epoch > params.max_age:
+        return Reason.STALE
+    if params.reject_future and epoch - now_epoch > params.future_tolerance_epochs:
+        return Reason.FUTURE
+    return None
+
+
+def verify_auth(proof: AuthProof, hpk_p: bytes, challenge: bytes, t: float,
+                params: Params, hpk_vk: Optional[VerifyingKey] = None) -> VerifyResult:
+    """Algorithm 3 exactly as printed: single parent, no chain, no challenge store.
+    This is the operation timed as 'Full verification' in Table 4."""
+    r = freshness(proof.epoch, epoch_of(t, params.dh), params)
+    if r:
+        return VerifyResult(False, r)
+    vk = hpk_vk or load_vk(hpk_p)
+    if not verify_heartbeat_sig(vk, hpk_p, proof.epoch, proof.hb_sig):
+        return VerifyResult(False, Reason.BAD_HEARTBEAT_SIG)
+    if proof.cred.hb_binding != hb_binding(hpk_p, proof.cred.id):
+        return VerifyResult(False, Reason.BAD_BINDING)
+    try:
+        child_vk = load_vk(proof.cred.pk)
+    except Exception:
+        return VerifyResult(False, Reason.MALFORMED)
+    if not verify_msg(child_vk, proof.child_sig, proof_data(challenge, proof.epoch, proof.hb_sig)):
+        return VerifyResult(False, Reason.BAD_CHILD_SIG)
+    return OK
+
+
+class Verifier:
+    """A resource server / verifier with a local trust cache of heartbeat keys.
+
+    register_key() is the 'initial trust-establishment phase' (Corollary 1):
+    the verifier caches hpk for every agent that may act as a parent, and marks
+    root(s). How the key is authenticated is out of scope in the paper.
+    """
+
+    def __init__(self, params: Params, clock: Clock, verify_chain: bool = True,
+                 track_challenges: bool = True, challenge_ttl: float = 60.0):
+        self.params = params
+        self.clock = clock
+        self.verify_chain = verify_chain
+        self.track_challenges = track_challenges
+        self.challenge_ttl = challenge_ttl
+        self._keys: dict[str, tuple[bytes, VerifyingKey]] = {}
+        self._roots: set[str] = set()
+        self._challenges: dict[bytes, float] = {}
+        self._revoked_parents: set[str] = set()   # Fix 4: sentinels seen
+        self._max_epoch_seen: int = -1            # Fix 4: clock high-water mark
+        self._chain_cache: dict[bytes, tuple[int, bytes]] = {}  # Fix 3: anchor -> (i, x_i)
+        self._cred_ok: set[tuple[bytes, bytes]] = set()          # Fix 1: verified credentials
+
+    # --- trust establishment -------------------------------------------------
+    def register_key(self, agent_id: str, hpk: bytes, root: bool = False,
+                     vk=None) -> None:
+        """Cache an agent's heartbeat key. `vk` overrides the default ECDSA key,
+        e.g. a Schnorr key for a threshold root (Fix 5)."""
+        self._keys[agent_id] = (hpk, vk if vk is not None else load_vk(hpk))
+        self._cred_ok.clear()
+        if root:
+            self._roots.add(agent_id)
+
+    def forget_key(self, agent_id: str) -> None:
+        self._keys.pop(agent_id, None)
+        self._roots.discard(agent_id)
+
+    def has_key(self, agent_id: str) -> bool:
+        return agent_id in self._keys
+
+    # --- challenges ----------------------------------------------------------
+    def issue_challenge(self) -> bytes:
+        c = secrets.token_bytes(32)
+        if self.track_challenges:
+            now = self.clock.now()
+            if len(self._challenges) > 10_000:
+                self._challenges = {k: v for k, v in self._challenges.items() if v > now}
+            self._challenges[c] = now + self.challenge_ttl
+        return c
+
+    def _take_challenge(self, c: bytes) -> bool:
+        if not self.track_challenges:
+            return True
+        exp = self._challenges.pop(c, None)
+        return exp is not None and exp >= self.clock.now()
+
+    # --- verification ----------------------------------------------------------
+    def on_sentinel(self, parent_id: str, hb) -> bool:
+        """Fix 4: a parent's signed revocation sentinel, pushed to verifiers.
+        Remembered for good: every later proof through that parent fails."""
+        entry = self._keys.get(parent_id)
+        if entry is None or not hb.is_sentinel:
+            return False
+        hpk, vk = entry
+        if not verify_heartbeat_sig(vk, hpk, hb.epoch, hb.sig):
+            return False
+        self._revoked_parents.add(parent_id)
+        return True
+
+    def _check_link(self, parent_id: Optional[str], cred: Credential, epoch: int,
+                    sig: bytes, now_epoch: int, level: int) -> Optional[VerifyResult]:
+        p = self.params
+        if p.replay_memory and parent_id in self._revoked_parents:
+            return VerifyResult(False, Reason.SENTINEL, level)
+        r = freshness(epoch, now_epoch, p)
+        if r:
+            return VerifyResult(False, r, level)
+        entry = self._keys.get(parent_id) if parent_id is not None else None
+        if entry is None:
+            return VerifyResult(False, Reason.NO_CACHED_KEY, level)
+        hpk, vk = entry
+        if p.hb_scheme == "hashchain":                      # Fix 3
+            r = self._check_chain_value(cred, epoch, sig)
+            if r is not None:
+                return VerifyResult(False, r, level)
+        else:
+            cid = cred.id if p.per_child else None          # Fix 2
+            if not verify_heartbeat_sig(vk, hpk, epoch, sig, cid):
+                return VerifyResult(False, Reason.BAD_HEARTBEAT_SIG, level)
+        if cred.hb_binding != hb_binding(hpk, cred.id):
+            return VerifyResult(False, Reason.BAD_BINDING, level)
+        if p.signed_creds:                                  # Fix 1
+            if cred.expires_at and self.clock.now() > cred.expires_at:
+                return VerifyResult(False, Reason.CRED_EXPIRED, level)
+            # A credential is immutable, so its signature is checked once and
+            # remembered (keyed by the parent key and the full signed encoding).
+            ck = (hpk, H(cred.encode()))
+            if ck not in self._cred_ok:
+                if not verify_cred_sig(vk, cred):
+                    return VerifyResult(False, Reason.BAD_CRED_SIG, level)
+                if len(self._cred_ok) > 100_000:
+                    self._cred_ok.clear()
+                self._cred_ok.add(ck)
+        if p.hb_scheme == "hashchain":
+            i = epoch - cred.chain_start
+            if i > self._chain_cache.get(cred.chain_anchor, (0, b""))[0]:
+                self._chain_cache[cred.chain_anchor] = (i, sig)
+        return None
+
+    def _check_chain_value(self, cred: Credential, epoch: int, value: bytes):
+        """Fix 3: x_i must hash back to the credential's signed anchor.
+        Steady state: one hash from the last verified value."""
+        if not cred.chain_anchor or len(value) != 32:
+            return Reason.BAD_CHAIN_VALUE
+        i = epoch - cred.chain_start
+        if i > cred.chain_len:
+            return Reason.CHAIN_EXHAUSTED
+        if i < 1:
+            return Reason.BAD_CHAIN_VALUE
+        cached = self._chain_cache.get(cred.chain_anchor)
+        if cached is not None and cached[0] == i:
+            ok = secrets.compare_digest(cached[1], value)
+        elif cached is not None and cached[0] < i:
+            ok = verify_from_cache(cached[1], cached[0], cred.id, i, value)
+        else:
+            ok = verify_chain_value(cred.chain_anchor, cred.id, i, value, cred.chain_len)
+        return None if ok else Reason.BAD_CHAIN_VALUE
+
+    def verify(self, proof: AuthProof, challenge: bytes,
+               action: Optional[str] = None) -> VerifyResult:
+        if not self._take_challenge(challenge):
+            return VerifyResult(False, Reason.UNKNOWN_CHALLENGE)
+        # Fix 4: with an authenticated clock, refuse to judge freshness when
+        # trusted time is not available (fail closed).
+        trusted = getattr(self.clock, "trusted", None)
+        if trusted is not None and not trusted():
+            return VerifyResult(False, Reason.CLOCK_UNTRUSTED)
+        now_epoch = epoch_of(self.clock.now(), self.params.dh)
+
+        # Fix 4: the verifier's clock must never run backwards.
+        if self.params.replay_memory:
+            if now_epoch < self._max_epoch_seen:
+                return VerifyResult(False, Reason.CLOCK_ROLLBACK)
+            self._max_epoch_seen = now_epoch
+
+        # Fix 6: the requested action must be the signed one and in scope, and
+        # no credential in the chain may hold more than its parent.
+        if self.params.bind_action:
+            if action is None or proof.action != action or action not in proof.cred.scope:
+                return VerifyResult(False, Reason.OUT_OF_SCOPE)
+            child = proof.cred
+            for i, link in enumerate(proof.ancestors, start=1):
+                if not set(child.scope) <= set(link.cred.scope):
+                    return VerifyResult(False, Reason.SCOPE_ESCALATION, i)
+                child = link.cred
+
+        # Steps 1-3 for the immediate parent.
+        bad = self._check_link(proof.cred.parent_id, proof.cred, proof.epoch,
+                               proof.hb_sig, now_epoch, 0)
+        if bad is not None:
+            return bad
+
+        # Ancestor chain (O(d) signatures).
+        if self.verify_chain:
+            expected_parent = proof.cred.parent_id
+            for i, link in enumerate(proof.ancestors, start=1):
+                if link.cred.id != expected_parent:
+                    return VerifyResult(False, Reason.BROKEN_CHAIN, i)
+                bad = self._check_link(link.cred.parent_id, link.cred, link.epoch,
+                                       link.sig, now_epoch, i)
+                if bad is not None:
+                    return bad
+                expected_parent = link.cred.parent_id
+            if expected_parent not in self._roots:
+                return VerifyResult(False, Reason.BROKEN_CHAIN, len(proof.ancestors) + 1)
+
+        # Step 4: child signature over c || epoch || sigma_h.
+        try:
+            child_vk = load_vk(proof.cred.pk)
+        except Exception:
+            return VerifyResult(False, Reason.MALFORMED)
+        act = proof.action if self.params.bind_action else None
+        if not verify_msg(child_vk, proof.child_sig,
+                          proof_data(challenge, proof.epoch, proof.hb_sig, act)):
+            return VerifyResult(False, Reason.BAD_CHILD_SIG)
+        return OK

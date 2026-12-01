@@ -1,0 +1,15 @@
+
+Zombie window
+| dh   | Wmax | bound | ours: real-time worst case | ours: sim random phase (n=300) | paper measured / bound |
+|------|------|-------|----------------------------|--------------------------------|------------------------|
+| 2 s  | 6 s  | 8 s   | 8.03 s                     | 6.00-7.99 s (mean 7.01)        | 7.8 s / 8.0 s          |
+| 10 s | 30 s | 40 s  | 40.01 s                    | 30.00-39.97 s (mean 34.95)     | 39.2 s / 40.0 s        |
+
+Table 3 (nominal lifetimes for other mechanisms, from the paper):
+| mechanism                 | connected | partitioned |
+|---------------------------|-----------|-------------|
+| OAuth 2.0 (1 h tokens)    | 0-3600 s  | 3600 s      |
+| Short-lived certs (5 min) | 0-300 s   | 300 s       |
+| W3C Bitstring Status List | 0-3600 s  | 3600 s+     |
+| HBHC (dh=10 s, Wmax=30 s) | 0-40 s    | 0-40 s      |
+[saved] /Users/u1567499/hbhc/results/exp01_zombie_window.json

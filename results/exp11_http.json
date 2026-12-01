@@ -1,0 +1,161 @@
+{
+  "experiment": "exp11_http",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:50:40",
+  "cpus": 10,
+  "python": {
+    "1": {
+      "n": 1000,
+      "c": 1,
+      "mean_ms": 3.598877241136506,
+      "p99_ms": 3.9412691933102906,
+      "rps": 277.8418711060856,
+      "errors": 0
+    },
+    "10": {
+      "n": 1000,
+      "c": 10,
+      "mean_ms": 30.887427143519744,
+      "p99_ms": 32.66562579665333,
+      "rps": 322.23084715101163,
+      "errors": 0
+    },
+    "100": {
+      "n": 1000,
+      "c": 100,
+      "mean_ms": 303.5945053070318,
+      "p99_ms": 336.52469352353364,
+      "rps": 312.40341931109333,
+      "errors": 0
+    }
+  },
+  "rust": {
+    "1": {
+      "c": 1,
+      "errors": 0,
+      "keepalive": true,
+      "max_ms": 0.457584,
+      "mean_ms": 0.1949873606000004,
+      "n": 10000,
+      "p50_ms": 0.19275,
+      "p99_ms": 0.2275,
+      "rps": 5127.643827386612,
+      "wall_s": 1.950213458
+    },
+    "1_noka": {
+      "c": 1,
+      "errors": 0,
+      "keepalive": false,
+      "max_ms": 3.4928749999999997,
+      "mean_ms": 0.39050191599999856,
+      "n": 10000,
+      "p50_ms": 0.345333,
+      "p99_ms": 0.779584,
+      "rps": 2560.584932975359,
+      "wall_s": 3.905357667
+    },
+    "10": {
+      "c": 10,
+      "errors": 0,
+      "keepalive": true,
+      "max_ms": 10.515584,
+      "mean_ms": 0.4072445415799944,
+      "n": 50000,
+      "p50_ms": 0.36812500000000004,
+      "p99_ms": 0.736625,
+      "rps": 24545.74167886299,
+      "wall_s": 2.037013208
+    },
+    "10_noka": {
+      "c": 10,
+      "errors": 0,
+      "keepalive": false,
+      "max_ms": 28.961750000000002,
+      "mean_ms": 3.1593892375000006,
+      "n": 50000,
+      "p50_ms": 2.216583,
+      "p99_ms": 9.745458000000001,
+      "rps": 3164.9973990570434,
+      "wall_s": 15.797801292
+    },
+    "100": {
+      "c": 100,
+      "errors": 0,
+      "keepalive": true,
+      "max_ms": 18.510125,
+      "mean_ms": 3.6865211835600147,
+      "n": 50000,
+      "p50_ms": 3.824208,
+      "p99_ms": 8.583541,
+      "rps": 27082.067669827076,
+      "wall_s": 1.846240125
+    },
+    "100_noka": {
+      "c": 100,
+      "errors": 0,
+      "keepalive": false,
+      "max_ms": 123.838959,
+      "mean_ms": 30.032036433640183,
+      "n": 50000,
+      "p50_ms": 20.206208999999998,
+      "p99_ms": 94.697333,
+      "rps": 3327.3545671845186,
+      "wall_s": 15.026952791
+    },
+    "500": {
+      "c": 500,
+      "errors": 0,
+      "keepalive": true,
+      "max_ms": 132.92441599999998,
+      "mean_ms": 21.565711418879985,
+      "n": 50000,
+      "p50_ms": 20.330791,
+      "p99_ms": 84.288166,
+      "rps": 22790.99990597436,
+      "wall_s": 2.193848458
+    },
+    "500_noka": {
+      "c": 500,
+      "errors": 243,
+      "keepalive": false,
+      "max_ms": 7788.138457999999,
+      "mean_ms": 150.65355507133972,
+      "n": 50000,
+      "p50_ms": 78.66170799999999,
+      "p99_ms": 2056.951042,
+      "rps": 3017.9369347610964,
+      "wall_s": 16.567609291
+    },
+    "1000": {
+      "c": 1000,
+      "errors": 7679,
+      "keepalive": true,
+      "max_ms": 7059.153166,
+      "mean_ms": 166.19493002612006,
+      "n": 50000,
+      "p50_ms": 41.545333,
+      "p99_ms": 2895.726084,
+      "rps": 5635.985265988903,
+      "wall_s": 8.871563292
+    },
+    "1000_noka": {
+      "c": 1000,
+      "errors": 172,
+      "keepalive": false,
+      "max_ms": 30055.698249999998,
+      "mean_ms": 424.47512023305984,
+      "n": 50000,
+      "p50_ms": 82.56258299999999,
+      "p99_ms": 22637.893625,
+      "rps": 1660.9276816844397,
+      "wall_s": 30.103658667
+    },
+    "ab_100": "This is ApacheBench, Version 2.3 <$Revision: 1923142 $>\nCopyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/\nLicensed to The Apache Software Foundation, http://www.apache.org/\n\nBenchmarking 127.0.0.1 (be patient).....done\n\n\nServer Software:        \nServer Hostname:        127.0.0.1\nServer Port:            59038\n\nDocument Path:          /bench/auth\nDocument Length:        0 bytes\n\nConcurrency Level:      100\nTime taken for tests:   71.557 seconds\nComplete requests:      50000\nFailed requests:        0\nNon-2xx responses:      50000\nTotal transferred:      5150000 bytes\nHTML transferred:       0 bytes\nRequests per second:    698.75 [#/sec] (mean)\nTime per request:       143.113 [ms] (mean)\nTime per request:       1.431 [ms] (mean, across all concurrent requests)\nTransfer rate:          70.28 [Kbytes/sec] received\n\nConnection Times (ms)\n              min  mean[+/-sd] median   max\nConnect:        0  126 1170.4      1   11488\nProcessing:     0    3   5.8      0      58\nWaiting:        0    3   5.8      0      58\nTotal:          0  129 1170.4      1   11511\n\nPercentage of the requests served within a certain time (ms)\n  50%      1\n  66%      2\n  75%      7\n  80%     12\n  90%     17\n  95%     42\n  98%     66\n  99%  11460\n 100%  11511 (longest request)\n",
+    "ab_1000": "This is ApacheBench, Version 2.3 <$Revision: 1923142 $>\nCopyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/\nLicensed to The Apache Software Foundation, http://www.apache.org/\n\nBenchmarking 127.0.0.1 (be patient).....done\n\n\nServer Software:        \nServer Hostname:        127.0.0.1\nServer Port:            59038\n\nDocument Path:          /bench/auth\nDocument Length:        0 bytes\n\nConcurrency Level:      1000\nTime taken for tests:   18.236 seconds\nComplete requests:      50000\nFailed requests:        0\nNon-2xx responses:      50000\nTotal transferred:      5150000 bytes\nHTML transferred:       0 bytes\nRequests per second:    2741.81 [#/sec] (mean)\nTime per request:       364.722 [ms] (mean)\nTime per request:       0.365 [ms] (mean, across all concurrent requests)\nTransfer rate:          275.79 [Kbytes/sec] received\n\nConnection Times (ms)\n              min  mean[+/-sd] median   max\nConnect:        0  140 649.9     38   11625\nProcessing:     5   46  30.6     34     182\nWaiting:        0   45  30.6     34     182\nTotal:         24  185 652.8     77   11717\n\nPercentage of the requests served within a certain time (ms)\n  50%     77\n  66%    119\n  75%    177\n  80%    204\n  90%    276\n  95%    426\n  98%    822\n  99%   1551\n 100%  11717 (longest request)\n"
+  }
+}

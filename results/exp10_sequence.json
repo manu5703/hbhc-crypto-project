@@ -1,0 +1,22 @@
+{
+  "experiment": "exp10_sequence",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:41:25",
+  "k": 3,
+  "dh": 10.0,
+  "results": {
+    "1_in_order": true,
+    "2_replay_rejected": true,
+    "3_jump_k_accepted": true,
+    "4_jump_k_plus_1_rejected": true,
+    "5_zombie_auths_after_stop": 3,
+    "5_zombie_window_s": 30.0,
+    "5_bound_s": 30.0,
+    "5_ok": true
+  }
+}

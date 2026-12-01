@@ -1,0 +1,8 @@
+| sub-agents | dh = 2 s                                   | dh = 10 s                                    | dh = 30 s                              |
+|------------|--------------------------------------------|----------------------------------------------|----------------------------------------|
+| 10         | 840 B/s (meas 834 B/s) | paper 840 B/s     | 168 B/s (meas 162 B/s) | paper 168 B/s       | 56 B/s (meas 50 B/s) | paper 56 B/s    |
+| 50         | 4.1 KB/s (meas 4.07 KB/s) | paper 4.1 KB/s | 840 B/s (meas 812 B/s) | paper 840 B/s       | 280 B/s (meas 252 B/s) | paper 280 B/s |
+| 100        | 8.2 KB/s (meas 8.15 KB/s) | paper 8.2 KB/s | 1.64 KB/s (meas 1.59 KB/s) | paper 1.64 KB/s | 560 B/s (meas 504 B/s) | paper 560 B/s |
+| 500        | 41 KB/s | paper 41 KB/s                    | 8.2 KB/s | paper 8.2 KB/s                    | 2.73 KB/s | paper 2.7 KB/s             |
+| 1000       | 82 KB/s | paper 82 KB/s                    | 16.4 KB/s | paper 16.4 KB/s                  | 5.47 KB/s | paper 5.5 KB/s             |
+[saved] /Users/u1567499/hbhc/results/exp04_bandwidth.json

@@ -1,0 +1,30 @@
+{
+  "experiment": "zk_fix7",
+  "runs": 10,
+  "rows": [
+    {
+      "depth": 1,
+      "constraints": 22629,
+      "prove_ms": 1966.1586551999997,
+      "verify_ms": 29.019936300001064,
+      "groth16_verify_ms": 15.45601049999932,
+      "proof_bytes": 256
+    },
+    {
+      "depth": 2,
+      "constraints": 41077,
+      "prove_ms": 3610.1893089000005,
+      "verify_ms": 13.723474700000224,
+      "groth16_verify_ms": 16.784877099999722,
+      "proof_bytes": 256
+    },
+    {
+      "depth": 3,
+      "constraints": 59525,
+      "prove_ms": 4411.029527699999,
+      "verify_ms": 13.505000000001747,
+      "groth16_verify_ms": 17.528836700001555,
+      "proof_bytes": 256
+    }
+  ]
+}

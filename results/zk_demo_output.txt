@@ -1,0 +1,24 @@
+==============================================================================
+Fix 7: zero-knowledge chain proof (depth 2: root -> coordinator -> leaf)
+==============================================================================
+  honest leaf, action read                                   ACCEPTED
+  verifier sees only: rootSx, rootSy, nowEpoch, actionMask, challenge + a 256-byte proof
+  hidden: coordinator and leaf names, keys, scopes, heartbeat epochs
+  verifier checks it                                         {"ok":true,"reason":"ok"}
+  same proof replayed                                        {"ok":false,"reason":"unknown_or_used_challenge"}
+  same proof with a new challenge swapped in                 {"ok":false,"reason":"invalid_proof"}
+  valid read proof relabelled as pay                         {"ok":false,"reason":"invalid_proof"}
+  proof made for an old epoch                                {"ok":false,"reason":"wrong_epoch"}
+  Mallory's self-signed credential (Fix 1)                   DENIED (no valid proof can be built)
+  cut-off leaf uses its sibling's heartbeat (Fix 2)          DENIED (no valid proof can be built)
+  parent stopped heartbeating (revoked)                      DENIED (no valid proof can be built)
+  leaf with scope read asks to pay (Fix 6)                   DENIED (no valid proof can be built)
+  coordinator grants delete, which it never had (Fix 6)      DENIED (no valid proof can be built)
+  expired credential                                         DENIED (no valid proof can be built)
+  someone else proves with the leaf's chain (no leaf key)    DENIED (no valid proof can be built)
+Benchmark (snarkjs Groth16, BN254, 10 runs per depth)
+| depth | constraints | prove ms | verify ms (after proving) | Groth16 verify ms (back to back) | proof bytes |
+|---|---|---|---|---|---|
+| 1 | 22629 | 1966 | 29.0 | 15.5 | 256 |
+| 2 | 41077 | 3610 | 13.7 | 16.8 | 256 |
+| 3 | 59525 | 4411 | 13.5 | 17.5 | 256 |

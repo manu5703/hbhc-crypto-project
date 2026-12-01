@@ -1,0 +1,91 @@
+{
+  "experiment": "exp08_clock_skew",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:42:41",
+  "sweep": {
+    "-50": "future_heartbeat",
+    "-45": "future_heartbeat",
+    "-40": "future_heartbeat",
+    "-35": "future_heartbeat",
+    "-30": "future_heartbeat",
+    "-25": "future_heartbeat",
+    "-20": "future_heartbeat",
+    "-15": "future_heartbeat",
+    "-10": "future_heartbeat",
+    "-5": "future_heartbeat",
+    "0": "accept",
+    "5": "accept",
+    "10": "accept",
+    "15": "accept",
+    "20": "accept",
+    "25": "accept",
+    "30": "accept",
+    "35": "accept",
+    "40": "stale_heartbeat",
+    "45": "stale_heartbeat",
+    "50": "stale_heartbeat",
+    "55": "stale_heartbeat",
+    "60": "stale_heartbeat",
+    "65": "stale_heartbeat",
+    "70": "stale_heartbeat",
+    "75": "stale_heartbeat",
+    "80": "stale_heartbeat",
+    "85": "stale_heartbeat",
+    "90": "stale_heartbeat"
+  },
+  "table7": {
+    "0": {
+      "window_s": 40.00000000000112,
+      "bound_s": 40,
+      "pre_revocation_future_reject_frac": 0.0,
+      "vs_oauth": 89.99999999999747,
+      "alg3_as_printed_window_s": 40.00000000000112,
+      "alg3_as_printed_reject_frac": 0.0
+    },
+    "5": {
+      "window_s": 45.00000000000226,
+      "bound_s": 45,
+      "pre_revocation_future_reject_frac": 0.5002498750624688,
+      "vs_oauth": 79.99999999999598,
+      "alg3_as_printed_window_s": 45.00000000000226,
+      "alg3_as_printed_reject_frac": 0.0
+    },
+    "10": {
+      "window_s": 50.000000000003396,
+      "bound_s": 50,
+      "pre_revocation_future_reject_frac": 1.0,
+      "vs_oauth": 71.99999999999511,
+      "alg3_as_printed_window_s": 50.000000000003396,
+      "alg3_as_printed_reject_frac": 0.0
+    },
+    "20": {
+      "window_s": 60.00000000000567,
+      "bound_s": 60,
+      "pre_revocation_future_reject_frac": 1.0,
+      "vs_oauth": 59.99999999999433,
+      "alg3_as_printed_window_s": 60.00000000000567,
+      "alg3_as_printed_reject_frac": 0.0
+    },
+    "30": {
+      "window_s": 70.00000000000794,
+      "bound_s": 70,
+      "pre_revocation_future_reject_frac": 1.0,
+      "vs_oauth": 51.42857142856559,
+      "alg3_as_printed_window_s": 70.00000000000794,
+      "alg3_as_printed_reject_frac": 0.0
+    },
+    "45": {
+      "window_s": 85.00000000001135,
+      "bound_s": 85,
+      "pre_revocation_future_reject_frac": 1.0,
+      "vs_oauth": 42.35294117646493,
+      "alg3_as_printed_window_s": 85.00000000001135,
+      "alg3_as_printed_reject_frac": 0.0
+    }
+  }
+}

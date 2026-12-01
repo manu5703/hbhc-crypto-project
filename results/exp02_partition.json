@@ -1,0 +1,33 @@
+{
+  "experiment": "exp02_partition",
+  "machine": {
+    "python": "3.15.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-11-19T09:41:24",
+  "ages": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": false,
+    "6": false
+  },
+  "first_rejected_age": 4,
+  "revocation_s": 8.0,
+  "heartbeats_delivered_during_partition": 1,
+  "paper": {
+    "accept_ages": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reject_age": 4,
+    "revocation_s": 8
+  },
+  "match": true
+}
