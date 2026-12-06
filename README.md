@@ -13,6 +13,20 @@ protocol is unchanged unless you turn them on. See
 [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) and run
 `python examples/attacks_demo.py` for each attack before and after its fix.
 
+**HBHC-v2 (Fixes 8–10).** Three attacks still work with Fixes 1–7 on: an
+agent-ID collision that takes over the root, proofs relayed to another
+verifier, and parents signing as their children. `Params.v2()` adds anchored
+trust, audience binding and self-generated keys; see
+[`docs/HBHC_V2.md`](docs/HBHC_V2.md). A ProVerif model in `formal/` checks
+five properties across 13 protocol variants (`./formal/install_proverif.sh`,
+then `python formal/run.py`).
+
+**Choosing Δh and W_max.** `hbhc/tuning.py` predicts the revocation bound,
+false-denial rate and bandwidth in closed form, including bursty loss and
+pre-sent buffers, and recommends the cheapest settings for a target. It is
+validated against the protocol code in `exp12_tuning.py`; see
+[`docs/TUNING.md`](docs/TUNING.md).
+
 The paper says its code is open source but gives no link, so this was written
 from the paper alone. Wherever the paper is silent, the choice made is recorded
 in [`docs/DECISIONS.md`](docs/DECISIONS.md).
@@ -33,11 +47,15 @@ python/hbhc/           protocol (Python reference, python-ecdsa)
   integration_vc.py    W3C VC 2.0 HeartbeatBoundStatus2025 + DID document
   server.py            FastAPI service (benchmark endpoint, /challenge, /verify, /token)
   vectors.py           deterministic cross-language test vectors
+  tuning.py            closed-form model: bound, false-denial rate, bandwidth; recommend()
 python/tests/          pytest suite, including one test per verification check failing on its own
 python/examples/demo.py  one-second walkthrough on simulated time
 python/experiments/    one script per paper table/figure + make_report.py
 rust/                  k256 library, actix-web server, benchmark, ab-style load generator, vector checker
+formal/                ProVerif model generator (13 variants), runner, results table
 docs/DECISIONS.md      every interpretation of the paper, plus known gaps of the protocol as written
+docs/HBHC_V2.md        Fixes 8-10, security properties, ablation, revocation theorem
+docs/TUNING.md         parameter model, validation, recipes
 docs/RESULTS.md        ours vs. paper, with explanations of every difference
 docs/test_vectors.json Python ↔ Rust byte-compatibility vectors
 results/               JSON outputs and the generated REPORT.md from our run
@@ -48,12 +66,18 @@ results/               JSON outputs and the generated REPORT.md from our run
 ```bash
 cd python
 pip install -r requirements.txt
-python -m pytest -q tests           # 52 tests
+python -m pytest -q tests           # 111 tests (8 need the ZK build: zk/setup.sh)
 python examples/demo.py             # selective + implicit revocation timeline
 
 cd ../rust
 cargo build --release && cargo test --release --lib
-./target/release/hbhc-vectors ../docs/test_vectors.json   # 50 checks, 0 mismatches
+./target/release/hbhc-vectors ../docs/test_vectors.json   # 80 checks, 0 mismatches
+
+cd ../formal                         # ProVerif (needs OCaml: brew install ocaml)
+./install_proverif.sh && python3 run.py
+
+cd ../zk                             # ZK prototype (needs node and Rust; circom is
+PATH="$HOME/.cargo/bin:$PATH" ./setup.sh   # installed into ~/.cargo/bin)
 ```
 
 To reproduce everything: `./run_all.sh` (about 25 minutes, mostly real-time
@@ -113,6 +137,8 @@ The lower-level functions mirror the paper: `heartbeat_gen` (Algorithm 1),
 | 6.2.9 Table 11 HTTP | `exp11_http.py --rust rust/target/release` | Python: httpx; Rust: hbhc-load (ab-style) |
 | 6.2.10 Table 12 WAN | `experiments/wan/run_wan.sh` | needs Docker + `tc netem` |
 | 6.2.11 LLM swarm | `experiments/llm/swarm.py` | mock LLM by default; `--backend openai` for gpt-4o-mini |
+| (new) tuning model | `exp12_tuning.py`, `make_figures.py` | i.i.d. and bursty loss, buffer window, recipes |
+| (new) HBHC-v2 cost | `exp14_v2_cost.py` | verifier state, latency, proof size per mode |
 
 `python experiments/make_report.py` puts every result next to the paper's
 number in `results/REPORT.md`. [`docs/RESULTS.md`](docs/RESULTS.md) explains

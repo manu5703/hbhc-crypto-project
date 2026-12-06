@@ -5,6 +5,7 @@ independent per-message loss, fixed latency + jitter, and full partitions.
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
@@ -42,6 +43,39 @@ class Channel:
         else:
             self.sched.call_later(d, fn, msg)
         return True
+
+
+class BurstyChannel(Channel):
+    """Gilbert-model loss in continuous time (docs/TUNING.md). The link
+    alternates between Good (delivers) and Bad (drops everything) with
+    exponential sojourn times. `loss` is the long-run fraction of time spent
+    Bad, `mean_burst` the mean Bad duration in seconds. The state is sampled
+    exactly at each send time, so copies sent at the same instant share it."""
+
+    def __init__(self, sched, loss: float, mean_burst: float, latency: float = 0.0,
+                 jitter: float = 0.0, rng: Optional[random.Random] = None):
+        super().__init__(sched, 0.0, latency, jitter, rng)
+        self.loss = loss
+        self.lam = (1.0 / mean_burst) / (1.0 - loss)   # alpha + beta
+        self._t: Optional[float] = None
+        self._bad = False
+
+    def bad_at(self, t: float) -> bool:
+        if self._t is None:
+            self._bad = self.rng.random() < self.loss          # stationary start
+        elif t > self._t:
+            p_bad = self.loss + (float(self._bad) - self.loss) * math.exp(-self.lam * (t - self._t))
+            self._bad = self.rng.random() < p_bad
+        self._t = t
+        return self._bad
+
+    def deliver(self, fn, msg, size: int = 168) -> bool:
+        if not self.partitioned and self.bad_at(self.sched.now()):
+            self.stats.sent += 1
+            self.stats.bytes_sent += size
+            self.stats.dropped += 1
+            return False
+        return super().deliver(fn, msg, size)
 
 
 class DualPath:

@@ -110,16 +110,65 @@ BEFORE (ECDSA heartbeats, Fix 1 on):
   heartbeat type on the wire: Heartbeat, 168 B
   worker-1 authenticates:                              ACCEPTED
   Mallory invents the next heartbeat value:            DENIED (bad_heartbeat_signature)
-  prove + verify, depth 2 (warm caches):              4.82 ms
+  prove + verify, depth 2 (warm caches):              3.66 ms
 AFTER (hash-chain heartbeats):
   heartbeat type on the wire: ChainHeartbeat, 40 B
   worker-1 authenticates:                              ACCEPTED
   Mallory invents the next heartbeat value:            DENIED (bad_chain_value)
-  prove + verify, depth 2 (warm caches):              1.90 ms
+  prove + verify, depth 2 (warm caches):              1.43 ms
 Micro-benchmark (Python):
   heartbeat on the wire:      ECDSA 168 B   ->  hash chain 40 B
-  verify one heartbeat:       ECDSA  1487.0 us ->  hash chain   0.6 us (cached),   2.6 us (cold, 5 hashes)
-  speed-up (cached):          2315x
+  verify one heartbeat:       ECDSA  1094.2 us ->  hash chain   0.4 us (cached),   1.6 us (cold, 5 hashes)
+  speed-up (cached):          2753x
   after revocation at i=5: attacker's x_6 guess verifies? False
   replaying x_5 as x_6 verifies?                 False
   value for epoch T+1=361 (past expiry) verifies?    False
+
+##############################################################################
+HBHC-v2: attacks that still work with Fixes 1, 2, 4 and 6 all on
+##############################################################################
+==============================================================================
+ATTACK 8: Agent-ID collision takes over the root  [Fix 8: anchored trust]
+Purpose of the fix: verifiers trust only a pinned root key; every other key comes from a signed credential
+==============================================================================
+BEFORE (Fixes 1, 2, 4, 6 on):
+  honest agent 'good' authenticates:                   ACCEPTED
+  compromised w spawns a child named 'orchestrator'
+  honest agent 'good' authenticates:                   DENIED (bad_heartbeat_signature)
+  t=2   operator revokes w
+  t=122 backdoor agent minted by w does 'delete':       ACCEPTED
+  keys the verifier must hold:                         4
+  re-registering the root ID with a new key:           accepted
+AFTER (fix on):
+  honest agent 'good' authenticates:                   ACCEPTED
+  compromised w spawns a child named 'orchestrator'
+  honest agent 'good' authenticates:                   ACCEPTED
+  t=2   operator revokes w
+  t=122 backdoor agent minted by w does 'delete':       DENIED (bad_heartbeat_signature)
+  keys the verifier must hold:                         1
+  re-registering the root ID with a new key:           refused (TrustConflict)
+
+==============================================================================
+ATTACK 9: Proof relayed to another verifier  [Fix 9: audience binding]
+Purpose of the fix: a proof is only valid at the verifier the agent meant it for
+==============================================================================
+BEFORE (Fixes 1, 2, 4, 6 on):
+  evil-shop fetches a challenge from the bank and gives it to w as its own
+  bank checks the proof w made for evil-shop:          ACCEPTED
+  w authenticating to the bank directly:               ACCEPTED
+AFTER (fix on):
+  evil-shop fetches a challenge from the bank and gives it to w as its own
+  bank checks the proof w made for evil-shop:          DENIED (wrong_audience)
+  w authenticating to the bank directly:               ACCEPTED
+
+==============================================================================
+ATTACK 10: Parent signs as its child  [Fix 10: self-generated keys]
+Purpose of the fix: no ancestor holds a descendant's private key, so every action is attributable
+==============================================================================
+BEFORE (Fixes 1, 2, 4, 6 on):
+  coord recomputes w's key and pays in w's name:        ACCEPTED
+  w itself pays:                                       ACCEPTED
+AFTER (fix on):
+  coord recomputes w's key and pays in w's name:        DENIED (bad_child_signature)
+  w itself pays:                                       ACCEPTED
+

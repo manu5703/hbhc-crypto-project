@@ -137,6 +137,39 @@ fn main() {
     let rsig = rs.sign(&msg).unwrap();
     println!("rust threshold sig (for python check): {} {}", hex::encode(rs.hpk()), hex::encode(&rsig));
 
+    // ---- HBHC-v2 (Fixes 8, 9)
+    if let Some(v2) = v.get("v2") {
+        let vc = &v2["credential"];
+        let cj: CredentialJson = serde_json::from_value(vc["json"].clone()).unwrap();
+        let c2 = cj.to_cred().unwrap();
+        eq("v2.cred.signed_part", &c2.signed_part(), &hx(&vc["signed_part"]));
+        eq("v2.cred.digest", &cred_digest(&c2), &hx(&vc["digest"]));
+        let rc2 = create_credential_v2("worker-1", &ck.pk, Some(&ck.hpk), &root, Some("root"), 1, &["pay"], 0.0, None);
+        eq("v2.cred.parent_sig", &rc2.parent_sig, &hx(&vc["parent_sig"]));
+        let vp = &v2["proof"];
+        let ch: [u8; 32] = hx(&vp["challenge"]).try_into().unwrap();
+        let e = vp["epoch"].as_u64().unwrap();
+        let (act, aud, cb) = (vp["action"].as_str().unwrap(), vp["audience"].as_str().unwrap(), hx(&vp["channel_binding"]));
+        let hb = heartbeat_to(&root, e, Some("worker-1"));
+        eq("v2.audience_digest", &audience_digest(aud, &cb), &hx(&vp["audience_digest"]));
+        eq("v2.proof_data", &proof_data_full(&ch, e, &hb.sig, Some(act), Some(aud), &cb), &hx(&vp["proof_data"]));
+        let pr = auth_proof_full(&ck, &rc2, e, &hb.sig, vec![], &ch, Some(act), Some(aud), &cb);
+        eq("v2.child_sig", &pr.child_sig, &hx(&vp["child_sig"]));
+        // The Python proof, parsed from JSON, is accepted by a Rust v2 verifier.
+        let pj: AuthProofJson = serde_json::from_value(vp["json"].clone()).unwrap();
+        let py = pj.to_proof().unwrap();
+        let mut ver = Verifier::new(Params::v2(10.0, 30.0));
+        ver.verifier_id = aud.to_string();
+        ver.track_challenges = false;
+        ver.register_key("root", &root.hpk, true);
+        checks.set(checks.get() + 1);
+        let r = ver.verify_full(&py, &ch, e as f64 * 10.0 + 1.0, Some(act), &cb);
+        if !r.ok {
+            fail.set(fail.get() + 1);
+            eprintln!("python v2 proof rejected by rust: {:?}", r.reason);
+        }
+    }
+
     println!("{} checks, {} mismatches", checks.get(), fail.get());
     std::process::exit(if fail.get() == 0 { 0 } else { 1 });
 }

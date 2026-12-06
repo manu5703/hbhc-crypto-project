@@ -15,6 +15,10 @@ are unchanged.
 | `Agent.threshold_root(t, n)` / `HbKey::Schnorr` | 5 | Root key split t-of-n; root signs with a two-round threshold Schnorr protocol |
 | `bind_action=True` (needs Fix 1) | 6 | Signed scopes; proof signs `H(action)`; a child's scope must lie within its parent's |
 
+Three attacks still work with Fixes 1–7 on (agent-ID collision, relayed
+proofs, parents signing as children). Fixes 8–10 stop them; they are in
+[`HBHC_V2.md`](HBHC_V2.md), together with the ProVerif model.
+
 Fix 7 (zero-knowledge chain proof) is a working prototype in `zk/`, as a
 separate mode with circuit-friendly keys; see the Fix 7 section below.
 

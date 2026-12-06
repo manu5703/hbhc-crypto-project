@@ -54,11 +54,25 @@ class HeartbeatBundle:
                                            for l in self.ancestors)
 
 
+def audience_digest(audience: str, channel_binding: bytes = b"") -> bytes:
+    """Fix 9: names the verifier the proof is for and, optionally, the channel
+    it travels on (e.g. a TLS exporter value, RFC 9266). Length-prefixed so
+    the two fields cannot be shifted into each other."""
+    a = audience.encode()
+    return H(b"hbhc-aud-v1", len(a).to_bytes(4, "big") + a, channel_binding)
+
+
 def proof_data(challenge: bytes, epoch: int, hb_sig: bytes,
-               action: Optional[str] = None) -> bytes:
-    """Paper: c || epoch || sigma_h. Fix 6 appends H(action) when an action is named."""
+               action: Optional[str] = None, audience: Optional[str] = None,
+               channel_binding: bytes = b"") -> bytes:
+    """Paper: c || epoch || sigma_h. Fix 6 appends H(action) when an action is
+    named; Fix 9 then appends the audience digest when an audience is named."""
     d = challenge + u64(epoch) + hb_sig
-    return d if action is None else d + H(b"hbhc-action-v1", action.encode())
+    if action is not None:
+        d += H(b"hbhc-action-v1", action.encode())
+    if audience is not None:
+        d += audience_digest(audience, channel_binding)
+    return d
 
 
 @dataclass(frozen=True)
@@ -69,6 +83,7 @@ class AuthProof:
     child_sig: bytes
     ancestors: tuple[ChainLink, ...] = field(default=())
     action: Optional[str] = None   # Fix 6
+    audience: Optional[str] = None # Fix 9: the verifier this proof was made for
 
     def to_json(self) -> dict:
         d = {
@@ -80,6 +95,8 @@ class AuthProof:
         }
         if self.action is not None:
             d["action"] = self.action
+        if self.audience is not None:
+            d["audience"] = self.audience
         return d
 
     @classmethod
@@ -91,13 +108,18 @@ class AuthProof:
             child_sig=bytes.fromhex(d["child_sig"]),
             ancestors=tuple(ChainLink.from_json(x) for x in d.get("ancestors", [])),
             action=d.get("action"),
+            audience=d.get("audience"),
         )
 
 
 def auth_proof(keys: AgentKeys, cred: Credential, bundle: HeartbeatBundle,
-               challenge: bytes, action: Optional[str] = None) -> AuthProof:
-    """Algorithm 2 (Table 4 'Proof creation'). Fix 6: optional action."""
+               challenge: bytes, action: Optional[str] = None,
+               audience: Optional[str] = None, channel_binding: bytes = b"") -> AuthProof:
+    """Algorithm 2 (Table 4 'Proof creation'). Fix 6: optional action.
+    Fix 9: optional audience (the verifier the agent is talking to) and
+    channel binding."""
     hb = bundle.hb
-    sig_c = sign_msg(keys.sk_obj, proof_data(challenge, hb.epoch, hb.sig, action))
+    sig_c = sign_msg(keys.sk_obj, proof_data(challenge, hb.epoch, hb.sig, action,
+                                             audience, channel_binding))
     return AuthProof(cred=cred, epoch=hb.epoch, hb_sig=hb.sig, child_sig=sig_c,
-                     ancestors=bundle.ancestors, action=action)
+                     ancestors=bundle.ancestors, action=action, audience=audience)

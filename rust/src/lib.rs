@@ -57,19 +57,29 @@ pub struct Params {
     pub bind_action: bool,   // Fix 6
     pub hb_scheme: HbScheme, // Fix 3
     pub chain_len: u64,      // Fix 3
+    // HBHC-v2 (docs/HBHC_V2.md)
+    pub anchored_trust: bool, // Fix 8: child hpk in the signed credential; only pinned roots are trusted
+    pub bind_audience: bool,  // Fix 9: proof names the verifier (+ channel binding)
+    pub self_keys: bool,      // Fix 10: children generate their own keys (agent-level; see Python)
 }
 
 impl Default for Params {
     fn default() -> Self {
         Params { dh: 10.0, w_max: 30.0, grace_epochs: 0, reject_future: true, future_tolerance_epochs: 0,
                  signed_creds: false, per_child_hb: false, replay_memory: false, bind_action: false,
-                 hb_scheme: HbScheme::Ecdsa, chain_len: 360 }
+                 hb_scheme: HbScheme::Ecdsa, chain_len: 360,
+                 anchored_trust: false, bind_audience: false, self_keys: false }
     }
 }
 
 impl Params {
     pub fn new(dh: f64, w_max: f64) -> Self {
         Params { dh, w_max, ..Default::default() }
+    }
+    /// HBHC-v2: Fixes 1, 2, 4, 6, 8, 9, 10 (same as Python's Params.v2()).
+    pub fn v2(dh: f64, w_max: f64) -> Self {
+        Params { dh, w_max, signed_creds: true, per_child_hb: true, replay_memory: true, bind_action: true,
+                 anchored_trust: true, bind_audience: true, self_keys: true, ..Default::default() }
     }
     /// Heartbeats are addressed to one child (Fix 2, and always with hash chains).
     pub fn per_child(&self) -> bool {
@@ -334,6 +344,7 @@ pub struct Credential {
     pub chain_start: i64,             // Fix 3
     pub chain_len: u64,               // Fix 3
     pub parent_sig: Vec<u8>,          // Fix 1 (64 B ECDSA or 96 B threshold Schnorr)
+    pub hpk: Option<Pk>,              // Fix 8: this agent's own heartbeat key
 }
 
 pub fn hb_binding(parent_hpk: &Pk, id: &str) -> [u8; 32] {
@@ -354,6 +365,7 @@ pub fn create_credential(id: &str, child_pk: &Pk, parent_hpk: &Pk, parent_id: Op
         chain_start: 0,
         chain_len: 0,
         parent_sig: vec![],
+        hpk: None,
     }
 }
 
@@ -385,20 +397,37 @@ impl Credential {
         lp(&mut o, self.chain_anchor.as_ref().map_or(&[][..], |a| &a[..]));
         o.extend_from_slice(&self.chain_start.to_be_bytes());
         o.extend_from_slice(&self.chain_len.to_be_bytes());
+        if let Some(k) = &self.hpk {
+            lp(&mut o, k); // Fix 8
+        }
         o
     }
 }
 
-/// Domain-separated digest the parent signs (Fix 1).
+/// Fix 8 credentials (with hpk) are signed under their own tag.
+fn cred_tag(c: &Credential) -> &'static [u8] {
+    if c.hpk.is_some() { b"hbhc-cred-v2" } else { b"hbhc-cred-v1" }
+}
+
+/// Domain-separated digest the parent signs (Fix 1; Fix 8 uses the v2 tag).
 pub fn cred_digest(c: &Credential) -> [u8; 32] {
-    h(&[b"hbhc-cred-v1", &c.signed_part()])
+    h(&[cred_tag(c), &c.signed_part()])
 }
 
 /// Fix 1 (+3, +6): credential signed by the parent's heartbeat key.
 pub fn create_credential_signed(id: &str, child_pk: &Pk, parent: &dyn HbSigner, parent_id: Option<&str>,
                                 depth: u32, scope: &[&str], expires_at: f64,
                                 chain: Option<([u8; 32], i64, u64)>) -> Credential {
+    create_credential_v2(id, child_pk, None, parent, parent_id, depth, scope, expires_at, chain)
+}
+
+/// Fix 8: as create_credential_signed, also certifying the child's heartbeat key.
+#[allow(clippy::too_many_arguments)]
+pub fn create_credential_v2(id: &str, child_pk: &Pk, child_hpk: Option<&Pk>, parent: &dyn HbSigner,
+                            parent_id: Option<&str>, depth: u32, scope: &[&str], expires_at: f64,
+                            chain: Option<([u8; 32], i64, u64)>) -> Credential {
     let mut c = create_credential(id, child_pk, &parent.hpk(), parent_id, depth);
+    c.hpk = child_hpk.copied();
     c.scope = scope.iter().map(|s| s.to_string()).collect();
     c.expires_at = expires_at;
     if let Some((a, s, l)) = chain {
@@ -425,6 +454,7 @@ pub struct AuthProof {
     pub child_sig: Sig,
     pub ancestors: Vec<ChainLink>,
     pub action: Option<String>, // Fix 6
+    pub audience: Option<String>, // Fix 9
 }
 
 /// Paper: challenge || epoch || sigma_h.
@@ -438,12 +468,27 @@ pub fn proof_data(challenge: &[u8; 32], epoch: u64, hb_sig: &Sig) -> [u8; 104] {
 
 /// General form: any heartbeat value, plus H(action) when an action is named (Fix 6).
 pub fn proof_data_v(challenge: &[u8; 32], epoch: u64, hb_sig: &[u8], action: Option<&str>) -> Vec<u8> {
-    let mut b = Vec::with_capacity(40 + hb_sig.len() + 32);
+    proof_data_full(challenge, epoch, hb_sig, action, None, &[])
+}
+
+/// Fix 9: names the verifier and, optionally, the channel (e.g. a TLS exporter, RFC 9266).
+pub fn audience_digest(audience: &str, channel_binding: &[u8]) -> [u8; 32] {
+    let a = audience.as_bytes();
+    h(&[b"hbhc-aud-v1", &(a.len() as u32).to_be_bytes(), a, channel_binding])
+}
+
+/// Full form: Fix 6 action, then Fix 9 audience digest when an audience is named.
+pub fn proof_data_full(challenge: &[u8; 32], epoch: u64, hb_sig: &[u8], action: Option<&str>,
+                       audience: Option<&str>, channel_binding: &[u8]) -> Vec<u8> {
+    let mut b = Vec::with_capacity(40 + hb_sig.len() + 64);
     b.extend_from_slice(challenge);
     b.extend_from_slice(&epoch.to_be_bytes());
     b.extend_from_slice(hb_sig);
     if let Some(a) = action {
         b.extend_from_slice(&h(&[b"hbhc-action-v1", a.as_bytes()]));
+    }
+    if let Some(a) = audience {
+        b.extend_from_slice(&audience_digest(a, channel_binding));
     }
     b
 }
@@ -451,7 +496,8 @@ pub fn proof_data_v(challenge: &[u8; 32], epoch: u64, hb_sig: &[u8], action: Opt
 /// Algorithm 2.
 pub fn auth_proof(keys: &AgentKeys, cred: &Credential, hb: &Heartbeat, ancestors: Vec<ChainLink>, challenge: &[u8; 32]) -> AuthProof {
     let sig_c = sign_msg(&keys.sk, &proof_data(challenge, hb.epoch, &hb.sig));
-    AuthProof { cred: cred.clone(), epoch: hb.epoch, hb_sig: hb.sig.to_vec(), child_sig: sig_c, ancestors, action: None }
+    AuthProof { cred: cred.clone(), epoch: hb.epoch, hb_sig: hb.sig.to_vec(), child_sig: sig_c, ancestors, action: None,
+                audience: None }
 }
 
 /// Algorithm 2 for any heartbeat value (ECDSA sig or chain value), optionally binding an action.
@@ -459,7 +505,17 @@ pub fn auth_proof_v(keys: &AgentKeys, cred: &Credential, epoch: u64, hb_value: &
                     challenge: &[u8; 32], action: Option<&str>) -> AuthProof {
     let sig_c = sign_msg(&keys.sk, &proof_data_v(challenge, epoch, hb_value, action));
     AuthProof { cred: cred.clone(), epoch, hb_sig: hb_value.to_vec(), child_sig: sig_c, ancestors,
-                action: action.map(str::to_string) }
+                action: action.map(str::to_string), audience: None }
+}
+
+/// Algorithm 2 with Fix 6 action and Fix 9 audience / channel binding.
+#[allow(clippy::too_many_arguments)]
+pub fn auth_proof_full(keys: &AgentKeys, cred: &Credential, epoch: u64, hb_value: &[u8], ancestors: Vec<ChainLink>,
+                       challenge: &[u8; 32], action: Option<&str>, audience: Option<&str>,
+                       channel_binding: &[u8]) -> AuthProof {
+    let sig_c = sign_msg(&keys.sk, &proof_data_full(challenge, epoch, hb_value, action, audience, channel_binding));
+    AuthProof { cred: cred.clone(), epoch, hb_sig: hb_value.to_vec(), child_sig: sig_c, ancestors,
+                action: action.map(str::to_string), audience: audience.map(str::to_string) }
 }
 
 // ---------------------------------------------------------------- hash chains (Fix 3)
@@ -731,7 +787,13 @@ pub enum Reason {
     ScopeEscalation,        // Fix 6
     BadChainValue,          // Fix 3
     ChainExhausted,         // Fix 3
+    UntrustedRoot,          // Fix 8
+    WrongAudience,          // Fix 9
 }
+
+/// Fix 8: an attempt to re-pin a root ID to a different key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrustConflict(pub String);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct VerifyResult {
@@ -788,10 +850,12 @@ pub struct Verifier {
     pub verify_chain: bool,
     pub track_challenges: bool,
     pub challenge_ttl: f64,
+    pub verifier_id: String,                          // Fix 9
     keys: HashMap<String, (Pk, HbKey)>,
     roots: HashSet<String>,
     challenges: Mutex<HashMap<[u8; 32], f64>>,
     revoked_parents: Mutex<HashSet<String>>,          // Fix 4
+    revoked_keys: Mutex<HashSet<Pk>>,                 // Fix 4 + 8: sentinels, by heartbeat key
     max_epoch_seen: Mutex<i128>,                      // Fix 4
     chain_cache: Mutex<HashMap<[u8; 32], (u64, [u8; 32])>>, // Fix 3
     cred_ok: Mutex<HashSet<[u8; 32]>>,                // Fix 1
@@ -799,9 +863,13 @@ pub struct Verifier {
 
 impl Verifier {
     pub fn new(params: Params) -> Self {
+        let mut r = [0u8; 4];
+        getrandom::getrandom(&mut r).expect("rng");
         Verifier { params, verify_chain: true, track_challenges: true, challenge_ttl: 60.0,
+                   verifier_id: format!("verifier-{}", hex::encode(r)),
                    keys: HashMap::new(), roots: HashSet::new(), challenges: Mutex::new(HashMap::new()),
-                   revoked_parents: Mutex::new(HashSet::new()), max_epoch_seen: Mutex::new(-1),
+                   revoked_parents: Mutex::new(HashSet::new()), revoked_keys: Mutex::new(HashSet::new()),
+                   max_epoch_seen: Mutex::new(-1),
                    chain_cache: Mutex::new(HashMap::new()), cred_ok: Mutex::new(HashSet::new()) }
     }
 
@@ -810,12 +878,36 @@ impl Verifier {
     }
 
     /// Register with an explicit key type, e.g. HbKey::Schnorr for a threshold root (Fix 5).
+    /// With Fix 8 a conflicting re-pin of a root is refused (the pinned key stays);
+    /// use try_register_key_with to see the refusal.
     pub fn register_key_with(&mut self, id: &str, hpk: &Pk, root: bool, key: HbKey) {
+        let _ = self.try_register_key_with(id, hpk, root, key);
+    }
+
+    /// Fix 8: only roots are registered; non-roots are ignored (their keys come from
+    /// signed credentials) and a pinned root can never be bound to another key.
+    pub fn try_register_key_with(&mut self, id: &str, hpk: &Pk, root: bool, key: HbKey) -> Result<(), TrustConflict> {
+        if self.params.anchored_trust {
+            if !root {
+                return Ok(());
+            }
+            if let Some((old, _)) = self.keys.get(id) {
+                if old != hpk {
+                    return Err(TrustConflict(format!("root {id:?} is already pinned to another key")));
+                }
+            }
+        }
         self.keys.insert(id.to_string(), (*hpk, key));
         if root {
             self.roots.insert(id.to_string());
         }
         self.cred_ok.lock().unwrap().clear();
+        Ok(())
+    }
+
+    /// How many keys this verifier holds (one per agent in paper mode, one per root with Fix 8).
+    pub fn trusted_key_count(&self) -> usize {
+        self.keys.len()
     }
 
     pub fn issue_challenge(&self, now: f64) -> [u8; 32] {
@@ -845,6 +937,24 @@ impl Verifier {
             return false;
         }
         self.revoked_parents.lock().unwrap().insert(parent_id.to_string());
+        self.revoked_keys.lock().unwrap().insert(*hpk);
+        true
+    }
+
+    /// Fix 4 + 8: a sentinel checked against the key it carries, remembered by key.
+    /// Only the key's holder can sign "I am revoked", so nothing is keyed by the claimed ID.
+    pub fn on_sentinel_key(&self, parent_id: &str, hpk: &Pk, sig: &[u8]) -> bool {
+        if !self.params.anchored_trust {
+            return self.on_sentinel(parent_id, sig);
+        }
+        let key = match self.keys.get(parent_id) {
+            Some((k, key)) if k == hpk => key.clone(),
+            _ => match HbKey::from_hpk(hpk) { Some(k) => k, None => return false },
+        };
+        if !verify_heartbeat_to(&key, hpk, EPOCH_SENTINEL, sig, None) {
+            return false;
+        }
+        self.revoked_keys.lock().unwrap().insert(*hpk);
         true
     }
 
@@ -870,10 +980,11 @@ impl Verifier {
         if ok { None } else { Some(Reason::BadChainValue) }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn check_link(&self, parent: Option<&String>, cred: &Credential, epoch: u64, sig: &[u8], now_epoch: u64,
-                  level: usize, now: f64) -> Option<VerifyResult> {
+                  level: usize, now: f64, entry: Option<&(Pk, HbKey)>) -> Option<VerifyResult> {
         let p = &self.params;
-        if p.replay_memory {
+        if p.replay_memory && !p.anchored_trust {
             if let Some(pid) = parent {
                 if self.revoked_parents.lock().unwrap().contains(pid) {
                     return Some(VerifyResult::fail(Reason::RevocationSentinel, level));
@@ -883,9 +994,17 @@ impl Verifier {
         if let Some(r) = freshness(epoch, now_epoch, p) {
             return Some(VerifyResult::fail(r, level));
         }
-        let Some((hpk, key)) = parent.and_then(|p| self.keys.get(p)) else {
+        let entry = match entry {
+            Some(e) => Some(e),
+            None if !p.anchored_trust => parent.and_then(|p| self.keys.get(p)),
+            None => None,
+        };
+        let Some((hpk, key)) = entry else {
             return Some(VerifyResult::fail(Reason::NoCachedParentKey, level));
         };
+        if p.replay_memory && self.revoked_keys.lock().unwrap().contains(hpk) {
+            return Some(VerifyResult::fail(Reason::RevocationSentinel, level));
+        }
         if p.hb_scheme == HbScheme::HashChain {
             if let Some(r) = self.check_chain_value(cred, epoch, sig) {
                 return Some(VerifyResult::fail(r, level));
@@ -906,7 +1025,7 @@ impl Verifier {
             let sp = cred.signed_part();
             let ck = h(&[hpk, &sp, &cred.parent_sig]);
             if !self.cred_ok.lock().unwrap().contains(&ck) {
-                if !key.verify_digest(&cred.parent_sig, &h(&[b"hbhc-cred-v1", &sp])) {
+                if !key.verify_digest(&cred.parent_sig, &h(&[cred_tag(cred), &sp])) {
                     return Some(VerifyResult::fail(Reason::BadCredentialSignature, level));
                 }
                 let mut s = self.cred_ok.lock().unwrap();
@@ -932,8 +1051,40 @@ impl Verifier {
     }
 
     pub fn verify_action(&self, proof: &AuthProof, challenge: &[u8; 32], now: f64, action: Option<&str>) -> VerifyResult {
+        self.verify_full(proof, challenge, now, action, &[])
+    }
+
+    /// Fix 8: the key of every level's parent, taken from the parent's signed credential
+    /// one level up; the top level must name a pinned root.
+    fn anchored_entries(&self, proof: &AuthProof) -> Result<Vec<(Pk, HbKey)>, VerifyResult> {
+        let creds: Vec<&Credential> = std::iter::once(&proof.cred).chain(proof.ancestors.iter().map(|l| &l.cred)).collect();
+        let mut out = Vec::with_capacity(creds.len());
+        for (k, cred) in creds.iter().enumerate() {
+            if k + 1 < creds.len() {
+                let parent = creds[k + 1];
+                if Some(&parent.id) != cred.parent_id.as_ref() {
+                    return Err(VerifyResult::fail(Reason::BrokenAncestorChain, k + 1));
+                }
+                let Some(hpk) = parent.hpk else { return Err(VerifyResult::fail(Reason::MalformedProof, k + 1)) };
+                let Some(key) = HbKey::from_hpk(&hpk) else { return Err(VerifyResult::fail(Reason::MalformedProof, k + 1)) };
+                out.push((hpk, key));
+            } else {
+                let root = cred.parent_id.as_ref().filter(|r| self.roots.contains(*r)).and_then(|r| self.keys.get(r));
+                let Some(e) = root else { return Err(VerifyResult::fail(Reason::UntrustedRoot, k + 1)) };
+                out.push(e.clone());
+            }
+        }
+        Ok(out)
+    }
+
+    /// Everything: Fix 6 action, Fix 9 audience and channel binding (e.g. a TLS exporter).
+    pub fn verify_full(&self, proof: &AuthProof, challenge: &[u8; 32], now: f64, action: Option<&str>,
+                       channel_binding: &[u8]) -> VerifyResult {
         if !self.take_challenge(challenge, now) {
             return VerifyResult::fail(Reason::UnknownOrUsedChallenge, 0);
+        }
+        if self.params.bind_audience && proof.audience.as_deref() != Some(self.verifier_id.as_str()) {
+            return VerifyResult::fail(Reason::WrongAudience, 0);
         }
         let ne = epoch_of(now, self.params.dh);
         if self.params.replay_memory {
@@ -956,7 +1107,21 @@ impl Verifier {
                 child = &link.cred;
             }
         }
-        if let Some(r) = self.check_link(proof.cred.parent_id.as_ref(), &proof.cred, proof.epoch, &proof.hb_sig, ne, 0, now) {
+        if self.params.anchored_trust {
+            let entries = match self.anchored_entries(proof) {
+                Ok(e) => e,
+                Err(r) => return r,
+            };
+            let levels = std::iter::once((&proof.cred, proof.epoch, &proof.hb_sig))
+                .chain(proof.ancestors.iter().map(|l| (&l.cred, l.epoch, &l.sig)));
+            for (k, ((cred, ep, sig), entry)) in levels.zip(entries.iter()).enumerate() {
+                if let Some(r) = self.check_link(cred.parent_id.as_ref(), cred, ep, sig, ne, k, now, Some(entry)) {
+                    return r;
+                }
+            }
+            return self.check_child_sig(proof, challenge, channel_binding);
+        }
+        if let Some(r) = self.check_link(proof.cred.parent_id.as_ref(), &proof.cred, proof.epoch, &proof.hb_sig, ne, 0, now, None) {
             return r;
         }
         if self.verify_chain {
@@ -965,7 +1130,7 @@ impl Verifier {
                 if Some(&link.cred.id) != expected.as_ref() {
                     return VerifyResult::fail(Reason::BrokenAncestorChain, i + 1);
                 }
-                if let Some(r) = self.check_link(link.cred.parent_id.as_ref(), &link.cred, link.epoch, &link.sig, ne, i + 1, now) {
+                if let Some(r) = self.check_link(link.cred.parent_id.as_ref(), &link.cred, link.epoch, &link.sig, ne, i + 1, now, None) {
                     return r;
                 }
                 expected = link.cred.parent_id.clone();
@@ -974,9 +1139,14 @@ impl Verifier {
                 return VerifyResult::fail(Reason::BrokenAncestorChain, proof.ancestors.len() + 1);
             }
         }
+        self.check_child_sig(proof, challenge, channel_binding)
+    }
+
+    fn check_child_sig(&self, proof: &AuthProof, challenge: &[u8; 32], channel_binding: &[u8]) -> VerifyResult {
         let Some(cvk) = load_vk(&proof.cred.pk) else { return VerifyResult::fail(Reason::MalformedProof, 0) };
         let act = if self.params.bind_action { proof.action.as_deref() } else { None };
-        if !verify_msg(&cvk, &proof.child_sig, &proof_data_v(challenge, proof.epoch, &proof.hb_sig, act)) {
+        let aud = if self.params.bind_audience { Some(self.verifier_id.as_str()) } else { None };
+        if !verify_msg(&cvk, &proof.child_sig, &proof_data_full(challenge, proof.epoch, &proof.hb_sig, act, aud, channel_binding)) {
             return VerifyResult::fail(Reason::BadChildSignature, 0);
         }
         VerifyResult::OK
@@ -1007,6 +1177,8 @@ pub struct CredentialJson {
     pub chain_len: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_sig: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hpk: Option<String>, // Fix 8
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1026,6 +1198,8 @@ pub struct AuthProofJson {
     pub ancestors: Vec<ChainLinkJson>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>, // Fix 9
 }
 
 fn arr<const N: usize>(s: &str) -> Option<[u8; N]> {
@@ -1041,6 +1215,7 @@ impl CredentialJson {
             chain_anchor: match &self.chain_anchor { Some(a) => Some(arr(a)?), None => None },
             chain_start: self.chain_start.unwrap_or(0), chain_len: self.chain_len.unwrap_or(0),
             parent_sig: match &self.parent_sig { Some(s) => hex::decode(s).ok()?, None => vec![] },
+            hpk: match &self.hpk { Some(k) => Some(arr(k)?), None => None },
         })
     }
     pub fn from_cred(c: &Credential) -> Self {
@@ -1051,6 +1226,7 @@ impl CredentialJson {
             chain_start: c.chain_anchor.map(|_| c.chain_start),
             chain_len: c.chain_anchor.map(|_| c.chain_len),
             parent_sig: if c.parent_sig.is_empty() { None } else { Some(hex::encode(&c.parent_sig)) },
+            hpk: c.hpk.map(hex::encode),
         }
     }
 }
@@ -1062,7 +1238,8 @@ impl AuthProofJson {
             anc.push(ChainLink { cred: l.cred.to_cred()?, epoch: l.epoch, sig: hex::decode(&l.sig).ok()? });
         }
         Some(AuthProof { cred: self.cred.to_cred()?, epoch: self.epoch, hb_sig: hex::decode(&self.hb_sig).ok()?,
-                         child_sig: arr(&self.child_sig)?, ancestors: anc, action: self.action.clone() })
+                         child_sig: arr(&self.child_sig)?, ancestors: anc, action: self.action.clone(),
+                         audience: self.audience.clone() })
     }
     pub fn from_proof(p: &AuthProof) -> Self {
         AuthProofJson {
@@ -1070,6 +1247,7 @@ impl AuthProofJson {
             child_sig: hex::encode(p.child_sig),
             ancestors: p.ancestors.iter().map(|l| ChainLinkJson { cred: CredentialJson::from_cred(&l.cred), epoch: l.epoch, sig: hex::encode(&l.sig) }).collect(),
             action: p.action.clone(),
+            audience: p.audience.clone(),
         }
     }
 }
@@ -1281,5 +1459,158 @@ mod tests {
         assert_eq!(go(&wk, &wcred, "read"), Reason::Ok);
         assert_eq!(go(&wk, &wcred, "email"), Reason::ActionOutOfScope);
         assert_eq!(go(&rk, &rcred, "delete"), Reason::ScopeEscalation);
+    }
+
+    // ------------------------------------------------------------ HBHC-v2 (Fixes 8-10)
+    fn fixes_1_to_7() -> Params {
+        fixed(|p| { p.signed_creds = true; p.per_child_hb = true; p.replay_memory = true; p.bind_action = true; })
+    }
+
+    /// root -> coord -> w, every credential signed and (with Fix 8) carrying the child's hpk.
+    struct Tree { root: AgentKeys, coord: AgentKeys, w: AgentKeys, ccred: Credential, wcred: Credential }
+
+    fn tree(p: &Params) -> Tree {
+        let root = AgentKeys::generate();
+        let (coord, w) = if p.self_keys {
+            (AgentKeys::generate(), AgentKeys::generate())
+        } else {
+            let c = root.derive_child("coord");
+            let w = c.derive_child("w");
+            (c, w)
+        };
+        let hk = |k: &AgentKeys| if p.anchored_trust { Some(k.hpk) } else { None };
+        let ccred = create_credential_v2("coord", &coord.pk, hk(&coord).as_ref(), &root, Some("root"), 1,
+                                         &["read", "pay"], 0.0, None);
+        let wcred = create_credential_v2("w", &w.pk, hk(&w).as_ref(), &coord, Some("coord"), 2,
+                                         &["read", "pay"], 0.0, None);
+        Tree { root, coord, w, ccred, wcred }
+    }
+
+    fn verifier(p: Params, id: &str, t: &Tree) -> Verifier {
+        let mut v = Verifier::new(p);
+        v.verifier_id = id.to_string();
+        v.register_key("root", &t.root.hpk, true);
+        v.register_key("coord", &t.coord.hpk, false); // what spawn() does; ignored with Fix 8
+        v
+    }
+
+    fn prove(t: &Tree, keys: &AgentKeys, v: &Verifier, a: &str, aud: &str, cb: &[u8]) -> (AuthProof, [u8; 32]) {
+        let rhb = heartbeat_to(&t.root, 100, Some("coord"));
+        let link = ChainLink { cred: t.ccred.clone(), epoch: 100, sig: rhb.sig.to_vec() };
+        let hb = heartbeat_to(&t.coord, 100, Some("w"));
+        let c = v.issue_challenge(1000.0);
+        let aud = if v.params.bind_audience { Some(aud) } else { None };
+        (auth_proof_full(keys, &t.wcred, 100, &hb.sig, vec![link], &c, Some(a), aud, cb), c)
+    }
+
+    #[test]
+    fn v2_honest_chain_needs_only_the_root_key() {
+        let p = Params::v2(10.0, 30.0);
+        let t = tree(&p);
+        let v = verifier(p, "v", &t);
+        assert_eq!(v.trusted_key_count(), 1);
+        let (pr, c) = prove(&t, &t.w, &v, "pay", "v", &[]);
+        assert!(v.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).ok);
+        // JSON round trip keeps hpk and audience
+        let back = AuthProofJson::from_proof(&pr).to_proof().unwrap();
+        let (_, c) = prove(&t, &t.w, &v, "pay", "v", &[]);
+        let mut back2 = back.clone();
+        back2.child_sig = auth_proof_full(&t.w, &t.wcred, 100, &back.hb_sig, back.ancestors.clone(), &c, Some("pay"),
+                                          Some("v"), &[]).child_sig;
+        assert!(v.verify_full(&back2, &c, 1000.0, Some("pay"), &[]).ok);
+    }
+
+    #[test]
+    fn fix8_id_collision_root_takeover() {
+        for (p, expect) in [(fixes_1_to_7(), Reason::Ok), (Params::v2(10.0, 30.0), Reason::BadHeartbeatSignature)] {
+            let t = tree(&p);
+            let mut v = verifier(p, "v", &t);
+            // A compromised agent registers a child under the root's name.
+            let fake = AgentKeys::generate();
+            v.register_key("root", &fake.hpk, false);
+            if p.anchored_trust {
+                assert!(v.try_register_key_with("root", &fake.hpk, true, HbKey::from_hpk(&fake.hpk).unwrap()).is_err());
+            }
+            let bd = AgentKeys::generate();
+            let hk = if p.anchored_trust { Some(bd.hpk) } else { None };
+            let bcred = create_credential_v2("backdoor", &bd.pk, hk.as_ref(), &fake, Some("root"), 1,
+                                             &["pay", "delete"], 0.0, None);
+            let hb = heartbeat_to(&fake, 100, Some("backdoor"));
+            let c = v.issue_challenge(1000.0);
+            let aud = if p.bind_audience { Some("v") } else { None };
+            let pr = auth_proof_full(&bd, &bcred, 100, &hb.sig, vec![], &c, Some("delete"), aud, &[]);
+            assert_eq!(v.verify_full(&pr, &c, 1000.0, Some("delete"), &[]).reason, expect);
+        }
+    }
+
+    #[test]
+    fn fix8_forged_intermediate_key_rejected() {
+        let p = Params::v2(10.0, 30.0);
+        let mut t = tree(&p);
+        let v = verifier(p, "v", &t);
+        let m = AgentKeys::generate();
+        t.ccred.hpk = Some(m.hpk); // swap coord's certified heartbeat key
+        let (pr, c) = prove(&t, &t.w, &v, "pay", "v", &[]);
+        let r = v.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).reason;
+        assert!(matches!(r, Reason::BadHeartbeatSignature | Reason::BadCredentialSignature), "{r:?}");
+    }
+
+    #[test]
+    fn fix8_sentinel_remembered_by_key() {
+        let p = Params::v2(10.0, 30.0);
+        let t = tree(&p);
+        let v = verifier(p, "v", &t);
+        let m = AgentKeys::generate();
+        let forged = heartbeat_for_epoch(&m, EPOCH_SENTINEL).sig;
+        assert!(!v.on_sentinel_key("coord", &t.coord.hpk, &forged));
+        assert!(v.on_sentinel_key("coord", &t.coord.hpk, &heartbeat_for_epoch(&t.coord, EPOCH_SENTINEL).sig));
+        let (pr, c) = prove(&t, &t.w, &v, "pay", "v", &[]);
+        assert_eq!(v.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).reason, Reason::RevocationSentinel);
+    }
+
+    #[test]
+    fn fix9_relay_and_channel_binding() {
+        for (p, expect) in [(fixes_1_to_7(), Reason::Ok), (Params::v2(10.0, 30.0), Reason::WrongAudience)] {
+            let t = tree(&p);
+            let bank = verifier(p, "bank", &t);
+            let (pr, c) = prove(&t, &t.w, &bank, "pay", "evil-shop", &[]); // made for evil-shop
+            assert_eq!(bank.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).reason, expect);
+        }
+        let p = Params::v2(10.0, 30.0);
+        let t = tree(&p);
+        let bank = verifier(p, "bank", &t);
+        let (mut pr, c) = prove(&t, &t.w, &bank, "pay", "evil-shop", &[]);
+        pr.audience = Some("bank".into());
+        assert_eq!(bank.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).reason, Reason::BadChildSignature);
+        let (pr, c) = prove(&t, &t.w, &bank, "pay", "bank", b"tls-to-mitm");
+        assert_eq!(bank.verify_full(&pr, &c, 1000.0, Some("pay"), b"tls-to-bank").reason, Reason::BadChildSignature);
+        let (pr, c) = prove(&t, &t.w, &bank, "pay", "bank", b"tls-to-bank");
+        assert!(bank.verify_full(&pr, &c, 1000.0, Some("pay"), b"tls-to-bank").ok);
+    }
+
+    #[test]
+    fn fix10_parent_cannot_sign_as_child() {
+        for (p, expect) in [(fixes_1_to_7(), Reason::Ok), (Params::v2(10.0, 30.0), Reason::BadChildSignature)] {
+            let t = tree(&p);
+            let v = verifier(p, "v", &t);
+            let stolen = t.coord.derive_child("w"); // what a compromised coord can compute
+            let (pr, c) = prove(&t, &stolen, &v, "pay", "v", &[]);
+            assert_eq!(v.verify_full(&pr, &c, 1000.0, Some("pay"), &[]).reason, expect);
+        }
+    }
+
+    #[test]
+    fn v2_threshold_root() {
+        let p = Params::v2(10.0, 30.0);
+        let ts = threshold::deal(2, 3);
+        let mut v = Verifier::new(p);
+        v.verifier_id = "v".into();
+        v.register_key_with("root", &ts.hpk(), true, HbKey::Schnorr(ts.group_pk));
+        let ck = AgentKeys::generate();
+        let cred = create_credential_v2("coord", &ck.pk, Some(&ck.hpk), &ts, Some("root"), 1, &["read"], 0.0, None);
+        let hb_sig = ts.sign(&commitment_to(&ts.hpk(), 100, Some("coord"))).unwrap();
+        let c = v.issue_challenge(1000.0);
+        let pr = auth_proof_full(&ck, &cred, 100, &hb_sig, vec![], &c, Some("read"), Some("v"), &[]);
+        assert!(v.verify_full(&pr, &c, 1000.0, Some("read"), &[]).ok);
     }
 }

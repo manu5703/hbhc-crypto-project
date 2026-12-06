@@ -46,7 +46,30 @@ def make_vectors() -> dict:
                               "proof_data": proof_data(challenge, epoch, hb.sig).hex(),
                               "hb_sig": pr.hb_sig.hex(), "child_sig": pr.child_sig.hex()})
     out["fixed"] = fixed_vectors(root)
+    out["v2"] = v2_vectors(root)
     return out
+
+
+def v2_vectors(root: AgentKeys) -> dict:
+    """Vectors for HBHC-v2: a credential carrying the child's hpk (Fix 8) and a
+    proof bound to an audience and a channel (Fix 9)."""
+    from .credential import cred_digest
+    from .proof import proof_data as pd
+    from .proof import audience_digest
+    ck = root.derive_child("worker-1")
+    cred = create_credential("worker-1", ck.pk, root.hpk, "root", 1, parent_keys=root,
+                             scope=("pay",), child_hpk=ck.hpk)
+    hb = heartbeat_for_epoch(root, 5, "worker-1")
+    ch = bytes([0xE0]) * 32
+    cb = bytes([0x7B]) * 32
+    pr = auth_proof(ck, cred, HeartbeatBundle(hb), ch, "pay", "https://bank.example", cb)
+    return {"credential": {"json": cred.to_json(), "signed_part": cred.signed_part().hex(),
+                           "digest": cred_digest(cred).hex(), "parent_sig": cred.parent_sig.hex()},
+            "proof": {"epoch": 5, "challenge": ch.hex(), "action": "pay",
+                      "audience": "https://bank.example", "channel_binding": cb.hex(),
+                      "audience_digest": audience_digest("https://bank.example", cb).hex(),
+                      "proof_data": pd(ch, 5, hb.sig, "pay", "https://bank.example", cb).hex(),
+                      "child_sig": pr.child_sig.hex(), "json": pr.to_json()}}
 
 
 def fixed_vectors(root: AgentKeys) -> dict:
