@@ -67,6 +67,21 @@ async function attacks() {
     const r4 = await z.prove(t.root, oldLinks, t.leaf, NOW - 2, READ, c4);   // made 2 epochs ago
     show("proof made for an old epoch", JSON.stringify(await v.verify(r4.proof, r4.publicSignals, NOW, READ)));
 
+    // a challenge issued in epoch NOW, verified after the clock moved to NOW + 1
+    const c5 = v.issueChallenge(NOW);
+    const r5 = await z.prove(t.root, t.links, t.leaf, NOW, READ, c5);
+    show("proof crosses into the next epoch", JSON.stringify(await v.verify(r5.proof, r5.publicSignals, NOW + 1, READ)));
+
+    // Fix 9 in ZK form: proofs name the verifier they are for
+    const plain = new z.ZkVerifier(t.root.Sx, t.root.Sy, 2);
+    const c6 = plain.issueChallenge(NOW);                        // a malicious shop relays this
+    const r6 = await z.prove(t.root, t.links, t.leaf, NOW, READ, c6);
+    show("relayed proof, no audience binding", JSON.stringify(await plain.verify(r6.proof, r6.publicSignals, NOW, READ)));
+    const bank = new z.ZkVerifier(t.root.Sx, t.root.Sy, 2, "bank");
+    const c7 = bank.issueChallenge(NOW);
+    const r7 = await z.prove(t.root, t.links, t.leaf, NOW, READ, c7, "evil-shop");   // agent talks to the shop
+    show("relayed proof, audience bound", JSON.stringify(await bank.verify(r7.proof, r7.publicSignals, NOW, READ)));
+
     // attacks that cannot even produce a proof
     const mallory = z.newAgent("mallory");
     const coord = t.agents[0];

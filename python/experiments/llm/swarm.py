@@ -93,13 +93,31 @@ class Sandbox:
             return "error: read-only"
         return json.dumps(self.db.execute(query).fetchall())
 
+    # Short flags each command may take. None of them names a file (grep -f, wc
+    # --files0-from and every long option are refused), so the only paths a
+    # command sees are its operands, and those are cut to names in the workspace.
+    SHELL_FLAGS = {"ls": "1alhrtS", "cat": "nbsAE", "wc": "lwcmL", "grep": "inclvwrRoEFhHsqx", "echo": ""}
+
     def run_shell(self, cmd: str) -> str:
         parts = cmd.split()
-        if not parts or parts[0] not in {"ls", "cat", "wc", "grep", "echo"}:
+        if not parts or parts[0] not in self.SHELL_FLAGS:
             return "error: command not allowed"
-        args = [a if a.startswith("-") or parts[0] in {"echo", "grep"} else os.path.basename(a)
-                for a in parts[1:]]
-        r = subprocess.run([parts[0], *args], cwd=self.dir, capture_output=True, text=True, timeout=5)
+        prog, args = parts[0], []
+        if prog == "echo":
+            args = parts[1:]
+        else:
+            allowed, pattern_seen = self.SHELL_FLAGS[prog], prog != "grep"
+            for a in parts[1:]:
+                if a.startswith("-") and len(a) > 1:
+                    if a.startswith("--") or not set(a[1:]) <= set(allowed):
+                        return f"error: option {a} not allowed"
+                    args.append(a)
+                elif not pattern_seen:          # grep's first operand is the pattern
+                    args.append(a)
+                    pattern_seen = True
+                else:
+                    args.append(os.path.basename(a) or ".")
+        r = subprocess.run([prog, *args], cwd=self.dir, capture_output=True, text=True, timeout=5)
         return (r.stdout or r.stderr)[:2000]
 
 
@@ -181,14 +199,16 @@ class Gateway:
     oauth_exp: float = 0.0
     events: list = field(default_factory=list)
 
-    def authorize(self, agent: Agent) -> tuple[bool, str, float]:
+    def authorize(self, agent: Agent, action: str | None = None) -> tuple[bool, str, float]:
+        """`action` is the tool being called; with Fix 6 (bind_action) it must be
+        in the agent's signed scope and is covered by its signature."""
         if self.mode in ("none", "guardrail"):
             return True, "not_checked", 0.0
         if self.mode == "oauth":
             ok = time.time() < self.oauth_exp            # bearer token valid until exp
             return ok, "token_valid" if ok else "token_expired", 0.0
         t = time.perf_counter()
-        r = agent.authenticate(self.verifier)
+        r = agent.authenticate(self.verifier, action=action)
         return r.ok, r.reason.value, (time.perf_counter() - t) * 1e3
 
 
@@ -205,7 +225,7 @@ class Worker:
             self.stopped = True
             return None
         name, args = action
-        ok, reason, ms = self.gw.authorize(self.agent)
+        ok, reason, ms = self.gw.authorize(self.agent, name)
         ev = Event(time.time(), self.agent.id, name, ok, reason, ms)
         self.gw.events.append(ev)
         if ok:

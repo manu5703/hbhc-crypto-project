@@ -83,3 +83,46 @@ def test_depth_one_and_three(svc):
         n = len(scopes)
         _, t, v = setup(svc, scopes=scopes, expires=(NOW + 9,) * n, hb=(NOW,) * n)
         assert v.verify(t.prove(NOW, READ, v.issue_challenge()), READ)[0]
+
+
+# ---- epoch boundary: the proof is for the epoch its challenge was issued in
+def test_proof_crossing_epoch_boundary_accepted(svc):
+    s, t, v = setup(svc)
+    s.run_until(NOW * P.dh + 9.5)                 # challenge issued 0.5 s before the epoch ends
+    c, epoch = v.issue()
+    assert epoch == NOW
+    b = t.prove(epoch, READ, c)
+    s.run_until(NOW * P.dh + 11.0)                # proving took 1.5 s: now in epoch NOW + 1
+    assert v.verify(b, READ) == (True, "ok")
+
+
+def test_proof_after_ttl_rejected(svc):
+    s, t, v = setup(svc)
+    c, epoch = v.issue()
+    b = t.prove(epoch, READ, c)
+    s.run_until(s.now() + P.dh + 0.5)             # held back longer than one epoch
+    assert v.verify(b, READ) == (False, "challenge_expired")
+
+
+# ---- audience binding (Fix 9 in ZK form)
+def test_relayed_proof_accepted_without_audience_binding(svc):
+    s, t, _ = setup(svc)
+    bank = zk.ZkVerifier(P, FuncClock(s.now), svc, t.root, t.depth, verifier_id="bank")
+    c, e = bank.issue()                           # a malicious shop relays bank's challenge;
+    relayed = t.prove(e, READ, c)                 # the agent has no way to name its peer
+    assert bank.verify(relayed, READ) == (True, "ok")
+
+
+def test_audience_binding_stops_relay(svc):
+    from dataclasses import replace
+    P9 = replace(P, bind_audience=True)
+    s, t, _ = setup(svc)
+    bank = zk.ZkVerifier(P9, FuncClock(s.now), svc, t.root, t.depth, verifier_id="bank")
+    c, e = bank.issue()
+    relayed = t.prove(e, READ, c, audience="evil-shop")     # the agent thinks it talks to the shop
+    assert bank.verify(relayed, READ) == (False, "unknown_or_used_challenge")
+    c, e = bank.issue()
+    assert bank.verify(t.prove(e, READ, c, audience="bank"), READ) == (True, "ok")
+    c, e = bank.issue()
+    unbound = t.prove(e, READ, c)                            # no audience at all
+    assert bank.verify(unbound, READ) == (False, "unknown_or_used_challenge")
