@@ -855,7 +855,7 @@ pub struct Verifier {
     roots: HashSet<String>,
     challenges: Mutex<HashMap<[u8; 32], f64>>,
     revoked_parents: Mutex<HashSet<String>>,          // Fix 4
-    revoked_keys: Mutex<HashSet<Pk>>,                 // Fix 4 + 8: sentinels, by heartbeat key
+    revoked_keys: Mutex<HashSet<Pk>>,                 // Fix 8: sentinels, by heartbeat key
     max_epoch_seen: Mutex<i128>,                      // Fix 4
     chain_cache: Mutex<HashMap<[u8; 32], (u64, [u8; 32])>>, // Fix 3
     cred_ok: Mutex<HashSet<[u8; 32]>>,                // Fix 1
@@ -937,7 +937,6 @@ impl Verifier {
             return false;
         }
         self.revoked_parents.lock().unwrap().insert(parent_id.to_string());
-        self.revoked_keys.lock().unwrap().insert(*hpk);
         true
     }
 
@@ -1002,7 +1001,7 @@ impl Verifier {
         let Some((hpk, key)) = entry else {
             return Some(VerifyResult::fail(Reason::NoCachedParentKey, level));
         };
-        if p.replay_memory && self.revoked_keys.lock().unwrap().contains(hpk) {
+        if p.replay_memory && p.anchored_trust && self.revoked_keys.lock().unwrap().contains(hpk) {
             return Some(VerifyResult::fail(Reason::RevocationSentinel, level));
         }
         if p.hb_scheme == HbScheme::HashChain {

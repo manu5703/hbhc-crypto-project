@@ -123,7 +123,7 @@ class Verifier:
         self._roots: set[str] = set()
         self._challenges: dict[bytes, float] = {}
         self._revoked_parents: set[str] = set()   # Fix 4: sentinels seen
-        self._revoked_keys: set[bytes] = set()    # Fix 4 + 8: sentinels, by heartbeat key
+        self._revoked_keys: set[bytes] = set()    # Fix 8: sentinels, by heartbeat key
         self._max_epoch_seen: int = -1            # Fix 4: clock high-water mark
         self._chain_cache: dict[bytes, tuple[int, bytes]] = {}  # Fix 3: anchor -> (i, x_i)
         self._cred_ok: set[tuple[bytes, bytes]] = set()          # Fix 1: verified credentials
@@ -207,7 +207,6 @@ class Verifier:
         if not verify_heartbeat_sig(vk, hpk, hb.epoch, hb.sig):
             return False
         self._revoked_parents.add(parent_id)
-        self._revoked_keys.add(hpk)
         return True
 
     def _check_link(self, parent_id: Optional[str], cred: Credential, epoch: int,
@@ -227,7 +226,7 @@ class Verifier:
         if entry is None:
             return VerifyResult(False, Reason.NO_CACHED_KEY, level)
         hpk, vk = entry
-        if p.replay_memory and hpk in self._revoked_keys:
+        if p.replay_memory and p.anchored_trust and hpk in self._revoked_keys:
             return VerifyResult(False, Reason.SENTINEL, level)
         if p.hb_scheme == "hashchain":                      # Fix 3
             r = self._check_chain_value(cred, epoch, sig)
