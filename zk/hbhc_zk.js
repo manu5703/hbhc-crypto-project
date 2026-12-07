@@ -89,11 +89,19 @@ function artifacts(depth) {
              vkey: path.join(BUILD, `hbhc_d${depth}.vkey.json`) };
 }
 
+// Audience binding (Fix 9 in ZK form): the public challenge is Poseidon(3, c, H(verifier)),
+// so a proof made for one verifier fails at any other, with no change to the circuit.
+// The agent names the verifier it is actually talking to; it never takes that from the peer.
+function bindChallenge(challenge, audience) {
+    return big(P([3n, BigInt(challenge), idToField(audience)]));
+}
+
 // Returns {proof, publicSignals}; throws if the chain does not satisfy the circuit
 // (forged signature, stale heartbeat, escalated scope, ...): no proof can be made.
-async function prove(root, links, leaf, nowEpoch, actionMask, challenge) {
+async function prove(root, links, leaf, nowEpoch, actionMask, challenge, audience = null) {
     const a = artifacts(links.length);
-    const w = witness(root, links, leaf, nowEpoch, actionMask, challenge);
+    const c = audience == null ? challenge : bindChallenge(challenge, audience);
+    const w = witness(root, links, leaf, nowEpoch, actionMask, c);
     return snarkjs.groth16.fullProve(w, a.wasm, a.zkey);
 }
 
@@ -102,23 +110,33 @@ async function prove(root, links, leaf, nowEpoch, actionMask, challenge) {
 const PUB = ["rootSx", "rootSy", "nowEpoch", "actionMask", "challenge"];
 
 class ZkVerifier {
-    constructor(rootSx, rootSy, depth) {
+    // verifierId: with it, challenges are audience-bound (bindChallenge) and proofs made
+    // for another verifier are refused. Without it, the original Fix 7 behaviour.
+    constructor(rootSx, rootSy, depth, verifierId = null) {
         this.root = [String(rootSx), String(rootSy)];
         this.depth = depth;
+        this.verifierId = verifierId;
         this.vkey = JSON.parse(fs.readFileSync(artifacts(depth).vkey));
-        this.challenges = new Set();
+        this.challenges = new Map();   // public challenge -> epoch it was issued in (or null)
     }
-    issueChallenge() {
+    // issueEpoch: the epoch the proof must be made for. A proof that takes long enough to
+    // cross into the next epoch is then still accepted (one epoch of slack, no more).
+    issueChallenge(issueEpoch = null) {
         const c = randField();
-        this.challenges.add(String(c));
+        const key = this.verifierId == null ? c : bindChallenge(c, this.verifierId);
+        this.challenges.set(String(key), issueEpoch == null ? null : BigInt(issueEpoch));
         return c;
     }
     // Checks the public inputs against the verifier's own view, then the proof.
     async verify(proof, publicSignals, nowEpoch, actionMask) {
         const pub = Object.fromEntries(PUB.map((k, i) => [k, publicSignals[i]]));
-        if (!this.challenges.delete(pub.challenge)) return { ok: false, reason: "unknown_or_used_challenge" };
+        if (!this.challenges.has(pub.challenge)) return { ok: false, reason: "unknown_or_used_challenge" };
+        const issued = this.challenges.get(pub.challenge);
+        this.challenges.delete(pub.challenge);
         if (pub.rootSx !== this.root[0] || pub.rootSy !== this.root[1]) return { ok: false, reason: "wrong_root" };
-        if (pub.nowEpoch !== String(nowEpoch)) return { ok: false, reason: "wrong_epoch" };
+        const expected = issued == null ? String(nowEpoch) : String(issued);
+        if (pub.nowEpoch !== expected) return { ok: false, reason: "wrong_epoch" };
+        if (issued != null && BigInt(nowEpoch) - issued > 1n) return { ok: false, reason: "challenge_expired" };
         if (pub.actionMask !== String(actionMask)) return { ok: false, reason: "wrong_action" };
         const ok = await snarkjs.groth16.verify(this.vkey, publicSignals, proof);
         return ok ? { ok: true, reason: "ok" } : { ok: false, reason: "invalid_proof" };
@@ -126,4 +144,5 @@ class ZkVerifier {
 }
 
 module.exports = { init, newAgent, issue, heartbeat, prove, witness, ZkVerifier, artifacts, randField,
+                   bindChallenge,
                    credHash, PUB, get F() { return F; } };

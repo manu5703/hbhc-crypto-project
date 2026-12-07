@@ -139,7 +139,7 @@ Signed per-child heartbeats keep the cost constant per level.
 | `zk/hbhc_zk.js` | agents, credentials, heartbeats, prover, verifier |
 | `zk/zk_demo.js` | attacks and benchmark |
 | `zk/zk_service.js`, `python/hbhc/zk.py` | Python access; verifier policy in Python |
-| `python/tests/test_zk.py` | 8 tests (skipped if `zk/setup.sh` has not run) |
+| `python/tests/test_zk.py` | 12 tests (skipped if `zk/setup.sh` has not run) |
 
 **Attacks** (`node zk/zk_demo.js`, output in `results/zk_demo_output.txt`):
 an honest chain is accepted; a replayed proof, a proof with a swapped
@@ -147,6 +147,22 @@ challenge or relabelled action, and a proof made for an old epoch are
 rejected by the verifier. A self-signed credential, a sibling's heartbeat, a
 stale heartbeat, an out-of-scope action, an over-granted scope, an expired
 credential, or a prover without the leaf's key cannot produce a proof at all.
+
+**Epoch boundary.** Proving takes about 1–2 s on a laptop and 2–4.4 s on the
+VM. The verifier first required the proof's epoch to equal its *current*
+epoch, so a proof started near the end of an epoch was refused when it
+arrived in the next one (roughly 10–44% of honest proofs, depending on the
+machine). The verifier now records the epoch each challenge was issued in;
+the proof must be for that epoch and arrive within `proof_ttl` (one epoch,
+Δh, by default). Freshness is judged at issue time, so the revocation bound
+in ZK mode is W_max + Δh + proof_ttl.
+
+**Audience binding (Fix 9 in ZK form).** With `bind_audience`, the agent puts
+Poseidon(3, c, H(verifier ID)) in the circuit's public challenge input
+instead of c, naming the verifier it is actually talking to. The verifier
+expects the value for its own ID, so a proof relayed from another service is
+refused. The circuit already constrains the challenge input, so this needs no
+new circuit and no new trusted setup.
 
 **Cost** (snarkjs Groth16 on BN254, 2-core development VM, 10 runs;
 `results/zk_fix7.json`):

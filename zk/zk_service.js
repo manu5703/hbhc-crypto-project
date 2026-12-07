@@ -37,13 +37,18 @@ const cmds = {
         t.links[level].hb = z.heartbeat(parent, t.links[level].cred, epoch);
         return true;
     },
-    async prove({ handle, now_epoch, action_mask, challenge }) {
+    // audience (optional): the verifier the agent is talking to (Fix 9 in ZK form).
+    async prove({ handle, now_epoch, action_mask, challenge, audience = null }) {
         const t = trees.get(handle);
         try {
-            return await z.prove(t.root, t.links, t.leaf, now_epoch, action_mask, BigInt(challenge));
+            return await z.prove(t.root, t.links, t.leaf, now_epoch, action_mask, BigInt(challenge), audience);
         } catch (e) {
             return null;   // the chain does not satisfy the statement: no proof exists
         }
+    },
+    // The public challenge for (challenge, audience): what a verifier expects to see.
+    async bind({ challenge, audience }) {
+        return String(z.bindChallenge(BigInt(challenge), audience));
     },
     // Pure Groth16 check; the caller has already checked root, epoch, action, challenge.
     async verify({ depth, proof, public_signals }) {

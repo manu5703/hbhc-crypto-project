@@ -66,7 +66,7 @@ results/               JSON outputs and the generated REPORT.md from our run
 ```bash
 cd python
 pip install -r requirements.txt
-python -m pytest -q tests           # 111 tests (8 need the ZK build: zk/setup.sh)
+python -m pytest -q tests           # 127 tests (12 need the ZK build: zk/setup.sh)
 python examples/demo.py             # selective + implicit revocation timeline
 
 cd ../rust

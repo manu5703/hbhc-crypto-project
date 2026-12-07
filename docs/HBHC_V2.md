@@ -210,8 +210,10 @@ see `results/exp14_v2_cost.json`):
 
 - **Rust.** Rust has no agent layer, so Fix 10 there is the `self_keys`
   switch plus a test showing that a derived key no longer signs as the child.
-- **ZK mode (Fix 7).** Not updated. Audience binding there means adding the
-  verifier ID as a public input.
+- **ZK mode (Fix 7).** Fix 9 is carried over (the public challenge is
+  Poseidon(3, c, H(verifier ID)); see IMPROVEMENTS.md, Fix 7). Fixes 8 and 10
+  already hold there: the circuit checks every parent by key, and agents make
+  their own keys.
 - **What the formal model leaves out.** It abstracts time, clocks, sentinels,
   hash chains, the threshold root and ZK. Signatures are assumed perfect
   (EUF-CMA) and hashes one-way. The timing bound is the arithmetic step in
