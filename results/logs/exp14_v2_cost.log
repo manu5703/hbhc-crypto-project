@@ -1,0 +1,13 @@
+  paper done
+  fixes 1,2,4,6 done
+  v2 done
+  v2 + hash chains done
+
+Verifier state and cost (Python, 200 iterations, caches warm)
+| mode             | keys held (111 agents) | depth 1 ms | depth 3 ms | proof B depth 1 | proof B depth 3 |
+|------------------|------------------------|------------|------------|-----------------|-----------------|
+| paper            | 111                    | 2.51       | 4.66       | 610             | 1498            |
+| fixes 1,2,4,6    | 111                    | 2.49       | 4.69       | 774             | 1954            |
+| v2               | 1                      | 2.51       | 4.70       | 930             | 2388            |
+| v2 + hash chains | 1                      | 1.41       | 1.43       | 987             | 2559            |
+[saved] /Users/revanth/hbhc-crypto-project/python/experiments/../../results/exp14_v2_cost.json

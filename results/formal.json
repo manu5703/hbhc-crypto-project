@@ -1,0 +1,163 @@
+{
+  "proverif": [
+    "Proverif 2.05. Cryptographic protocol verifier, by Bruno Blanchet, Vincent Cheval, and Marc Sylvestre"
+  ],
+  "variants": {
+    "v00_paper": {
+      "label": "Paper, operator-only registry",
+      "results": {
+        "A1 root-anchored liveness": "false",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "false",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.06
+    },
+    "v01_paper_agents_register": {
+      "label": "Paper, agents register (as implemented)",
+      "results": {
+        "A1 root-anchored liveness": "false",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "false",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.05
+    },
+    "v02_fixes": {
+      "label": "Fixes 1, 2, 6, operator-only registry",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.06
+    },
+    "v03_fixes_agents_register": {
+      "label": "Fixes 1, 2, 6, agents register (as implemented)",
+      "results": {
+        "A1 root-anchored liveness": "false",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "false",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.12
+    },
+    "v04_pin_root": {
+      "label": "... + root key pinned",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "false",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.08
+    },
+    "v05_anchored": {
+      "label": "... + Fix 8 anchored trust",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.06
+    },
+    "v06_audience": {
+      "label": "... + Fix 9 audience binding",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "true",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.06
+    },
+    "v07_v2": {
+      "label": "... + Fix 10 self-generated keys = HBHC-v2",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "true",
+        "A5 non-repudiation": "true"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.04
+    },
+    "v08_v2_minus_fix8": {
+      "label": "HBHC-v2 without Fix 8",
+      "results": {
+        "A1 root-anchored liveness": "false",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "false",
+        "A4 audience binding": "true",
+        "A5 non-repudiation": "true"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.11
+    },
+    "v09_v2_minus_fix9": {
+      "label": "HBHC-v2 without Fix 9",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "true"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.05
+    },
+    "v10_v2_minus_fix10": {
+      "label": "HBHC-v2 without Fix 10",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "true",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.05
+    },
+    "v11_v2_minus_fix2": {
+      "label": "HBHC-v2 without Fix 2",
+      "results": {
+        "A1 root-anchored liveness": "false",
+        "A2 parent-authorised liveness": "false",
+        "A3 credential origin": "true",
+        "A4 audience binding": "true",
+        "A5 non-repudiation": "true"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.04
+    },
+    "v12_v2_minus_fix6": {
+      "label": "HBHC-v2 without Fix 6",
+      "results": {
+        "A1 root-anchored liveness": "true",
+        "A2 parent-authorised liveness": "true",
+        "A3 credential origin": "true",
+        "A4 audience binding": "false",
+        "A5 non-repudiation": "false"
+      },
+      "honest_accept_reachable": true,
+      "seconds": 0.05
+    }
+  }
+}

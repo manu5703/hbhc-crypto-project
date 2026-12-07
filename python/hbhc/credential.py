@@ -35,6 +35,7 @@ class Credential:
     chain_start: int = 0        # Fix 3: epoch e releases x_(e - chain_start)
     chain_len: int = 0          # Fix 3: T; the chain (and credential) ends after T epochs
     parent_sig: bytes = b""     # Fix 1: parent's signature over signed_part()
+    hpk: bytes = b""            # Fix 8: this agent's own heartbeat public key
 
     def to_json(self) -> dict:
         d = {
@@ -54,6 +55,8 @@ class Credential:
             d["chain_len"] = self.chain_len
         if self.parent_sig:
             d["parent_sig"] = self.parent_sig.hex()
+        if self.hpk:
+            d["hpk"] = self.hpk.hex()
         return d
 
     def signed_part(self) -> bytes:
@@ -65,6 +68,8 @@ class Credential:
           lp(id) | pk(64) | hb_binding(32) | 0x00 or 0x01 lp(parent_id) | u32 depth
           | u32 n | lp(scope_1..n) | i64 expires_at_us | lp(chain_anchor)
           | i64 chain_start | u64 chain_len
+        Fix 8 appends lp(hpk). Such credentials are signed under a different
+        domain tag (cred_digest), so a v1 signature never covers a v2 layout.
         """
         def lp(b: bytes) -> bytes:
             return len(b).to_bytes(4, "big") + b
@@ -78,6 +83,8 @@ class Credential:
         out.append(lp(self.chain_anchor))
         out.append(self.chain_start.to_bytes(8, "big", signed=True))
         out.append(self.chain_len.to_bytes(8, "big"))
+        if self.hpk:
+            out.append(lp(self.hpk))
         return b"".join(out)
 
     @classmethod
@@ -94,6 +101,7 @@ class Credential:
             chain_start=int(d.get("chain_start", 0)),
             chain_len=int(d.get("chain_len", 0)),
             parent_sig=bytes.fromhex(d.get("parent_sig", "")),
+            hpk=bytes.fromhex(d.get("hpk", "")),
         )
 
     def encode(self) -> bytes:
@@ -102,23 +110,26 @@ class Credential:
 
 def cred_digest(cred: Credential) -> bytes:
     """Domain-separated digest the parent signs (Fix 1). The tag keeps a
-    credential signature from ever verifying as a heartbeat signature."""
-    return H(b"hbhc-cred-v1", cred.signed_part())
+    credential signature from ever verifying as a heartbeat signature.
+    Credentials carrying the child's heartbeat key (Fix 8) use their own tag."""
+    return H(b"hbhc-cred-v2" if cred.hpk else b"hbhc-cred-v1", cred.signed_part())
 
 
 def create_credential(child_id: str, child_pk: bytes, parent_hpk: bytes,
                       parent_id: Optional[str], depth: int, parent_keys=None,
                       scope: tuple = (), expires_at: float = 0.0,
                       chain_anchor: bytes = b"", chain_start: int = 0,
-                      chain_len: int = 0) -> Credential:
+                      chain_len: int = 0, child_hpk: bytes = b"") -> Credential:
     """Credential creation (Table 4 row 'Credential creation').
 
     With parent_keys given (Fix 1) the parent signs the credential with its
-    heartbeat key, which every verifier already caches."""
+    heartbeat key, which every verifier already caches. With child_hpk (Fix 8)
+    the parent also certifies the child's heartbeat key, so verifiers learn
+    every intermediate key from the chain itself."""
     cred = Credential(id=child_id, pk=child_pk, hb_binding=hb_binding(parent_hpk, child_id),
                       parent_id=parent_id, depth=depth, scope=tuple(scope),
                       expires_at=expires_at, chain_anchor=chain_anchor,
-                      chain_start=chain_start, chain_len=chain_len)
+                      chain_start=chain_start, chain_len=chain_len, hpk=child_hpk)
     if parent_keys is not None:
         cred = dataclasses.replace(cred, parent_sig=sign_digest(parent_keys.hsk_obj,
                                                                  cred_digest(cred)))

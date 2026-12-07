@@ -270,6 +270,73 @@ def attack7(threshold):
     print(f"  honest coordinator still works:                      {verdict(legit.authenticate(v))}")
 
 
+# --- HBHC-v2: attacks that survive Fixes 1-7 ---------------------------------------
+FIXES_1_TO_7 = replace(BASE, signed_creds=True, per_child_hb=True, replay_memory=True,
+                       bind_action=True)
+V2 = Params.v2(dh=BASE.dh, w_max=BASE.w_max)
+
+
+def v2_world(params, *ids):
+    s = SimScheduler()
+    net = Network(s)
+    vs = [Verifier(params, FuncClock(s.now), verifier_id=i) for i in ids]
+    root = Agent.root("orchestrator", params, s, net, vs)
+    return s, net, vs, root
+
+
+def attack8(params):
+    """A compromised worker names its child like the root and takes the root's place."""
+    from hbhc import TrustConflict
+    s, net, (v,), root = v2_world(params, "v")
+    good = root.spawn("good", scope=("read",))
+    w = root.spawn("w", scope=("read",))
+    s.run_until(1.0)
+    print(f"  honest agent 'good' authenticates:                   {verdict(good.authenticate(v, 'read'))}")
+    fake = w.spawn("orchestrator", scope=("read",))
+    print(f"  compromised w spawns a child named 'orchestrator'")
+    s.run_until(2.0)
+    print(f"  honest agent 'good' authenticates:                   {verdict(good.authenticate(v, 'read'))}")
+    forged = Agent("orchestrator", fake.keys, params, s, net, verifiers=[v])
+    backdoor = forged.spawn("backdoor", scope=("read", "delete"))
+    root.revoke_child("w")
+    w.revoke()
+    print(f"  t=2   operator revokes w")
+    s.run_until(122.0)
+    print(f"  t=122 backdoor agent minted by w does 'delete':       {verdict(backdoor.authenticate(v, 'delete'))}")
+    print(f"  keys the verifier must hold:                         {v.trusted_key_count()}")
+    try:
+        Agent.root("orchestrator", params, s, net, [v])
+        print(f"  re-registering the root ID with a new key:           accepted")
+    except TrustConflict:
+        print(f"  re-registering the root ID with a new key:           refused (TrustConflict)")
+
+
+def attack9(params):
+    """A malicious service relays another verifier's challenge to the agent."""
+    s, net, (bank, shop), root = v2_world(params, "bank", "evil-shop")
+    w = root.spawn("w", scope=("pay",))
+    s.run_until(1.0)
+    c = bank.issue_challenge()
+    print(f"  evil-shop fetches a challenge from the bank and gives it to w as its own")
+    proof = w.make_proof(c, action="pay", audience="evil-shop")
+    print(f"  bank checks the proof w made for evil-shop:          {verdict(bank.verify(proof, c, 'pay'))}")
+    print(f"  w authenticating to the bank directly:               {verdict(w.authenticate(bank, 'pay'))}")
+
+
+def attack10(params):
+    """A compromised parent recomputes its child's private key and acts as the child."""
+    s, net, (v,), root = v2_world(params, "v")
+    coord = root.spawn("coord", scope=("read", "pay"))
+    w = coord.spawn("w", scope=("read", "pay"))
+    s.run_until(1.0)
+    stolen = coord.keys.derive_child("w")
+    c = v.issue_challenge()
+    p = auth_proof(stolen, w.cred, w.current_bundle(s.now()), c, "pay",
+                   v.verifier_id if params.bind_audience else None)
+    print(f"  coord recomputes w's key and pays in w's name:        {verdict(v.verify(p, c, 'pay'))}")
+    print(f"  w itself pays:                                       {verdict(w.authenticate(v, 'pay'))}")
+
+
 def run(n, title, purpose, fn, fix_params, before=BASE, before_label="paper's protocol"):
     header(n, title, purpose)
     print(f"BEFORE ({before_label}):")
@@ -309,6 +376,19 @@ def main():
     attack6b(replace(BASE, signed_creds=True, hb_scheme="hashchain", chain_len=360))
     print("Micro-benchmark (Python):")
     attack6()
+    print()
+    print("#" * 78)
+    print("HBHC-v2: attacks that still work with Fixes 1, 2, 4 and 6 all on")
+    print("#" * 78)
+    v2 = dict(before=FIXES_1_TO_7, before_label="Fixes 1, 2, 4, 6 on")
+    run(8, "Agent-ID collision takes over the root  [Fix 8: anchored trust]",
+        "verifiers trust only a pinned root key; every other key comes from a signed credential",
+        attack8, V2, **v2)
+    run(9, "Proof relayed to another verifier  [Fix 9: audience binding]",
+        "a proof is only valid at the verifier the agent meant it for", attack9, V2, **v2)
+    run(10, "Parent signs as its child  [Fix 10: self-generated keys]",
+        "no ancestor holds a descendant's private key, so every action is attributable",
+        attack10, V2, **v2)
 
 
 if __name__ == "__main__":

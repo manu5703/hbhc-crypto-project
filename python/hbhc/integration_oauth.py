@@ -84,7 +84,7 @@ def issue_hbhc_token(issuer_sk, cred: Credential, parent_hpk: bytes, params: Par
     # resource server rebuilds exactly the credential the parent signed.
     ext = {k: v for k, v in cred.to_json().items()
            if k in ("scope", "expires_at", "parent_sig", "chain_anchor", "chain_start",
-                    "chain_len")}
+                    "chain_len", "hpk")}
     if ext:
         claims["hbhc_ext"] = ext
         if cred.scope:
@@ -121,7 +121,7 @@ class ResourceServer:
         # The token, not the client, supplies the credential the proof is checked against.
         bound = AuthProof(cred=cred, epoch=proof.epoch, hb_sig=proof.hb_sig,
                           child_sig=proof.child_sig, ancestors=proof.ancestors,
-                          action=proof.action)
+                          action=proof.action, audience=proof.audience)
         return self.verifier.verify(bound, challenge, action)
 
 

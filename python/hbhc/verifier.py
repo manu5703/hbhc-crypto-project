@@ -48,6 +48,12 @@ class Reason(str, Enum):
     BAD_CHAIN_VALUE = "bad_chain_value"         # Fix 3
     CHAIN_EXHAUSTED = "chain_exhausted"         # Fix 3: credential lifetime over
     CLOCK_UNTRUSTED = "clock_untrusted"         # Fix 4: no trusted time available
+    UNTRUSTED_ROOT = "untrusted_root"           # Fix 8: chain does not end at a pinned root
+    WRONG_AUDIENCE = "wrong_audience"           # Fix 9: proof made for another verifier
+
+
+class TrustConflict(ValueError):
+    """Fix 8: an attempt to re-pin a root ID to a different key."""
 
 
 @dataclass(frozen=True)
@@ -104,8 +110,11 @@ class Verifier:
     """
 
     def __init__(self, params: Params, clock: Clock, verify_chain: bool = True,
-                 track_challenges: bool = True, challenge_ttl: float = 60.0):
+                 track_challenges: bool = True, challenge_ttl: float = 60.0,
+                 verifier_id: Optional[str] = None):
         self.params = params
+        # Fix 9: the name agents put in the proof's audience (e.g. the service's URL).
+        self.verifier_id = verifier_id or f"verifier-{secrets.token_hex(4)}"
         self.clock = clock
         self.verify_chain = verify_chain
         self.track_challenges = track_challenges
@@ -114,6 +123,7 @@ class Verifier:
         self._roots: set[str] = set()
         self._challenges: dict[bytes, float] = {}
         self._revoked_parents: set[str] = set()   # Fix 4: sentinels seen
+        self._revoked_keys: set[bytes] = set()    # Fix 8: sentinels, by heartbeat key
         self._max_epoch_seen: int = -1            # Fix 4: clock high-water mark
         self._chain_cache: dict[bytes, tuple[int, bytes]] = {}  # Fix 3: anchor -> (i, x_i)
         self._cred_ok: set[tuple[bytes, bytes]] = set()          # Fix 1: verified credentials
@@ -122,11 +132,26 @@ class Verifier:
     def register_key(self, agent_id: str, hpk: bytes, root: bool = False,
                      vk=None) -> None:
         """Cache an agent's heartbeat key. `vk` overrides the default ECDSA key,
-        e.g. a Schnorr key for a threshold root (Fix 5)."""
+        e.g. a Schnorr key for a threshold root (Fix 5).
+
+        Fix 8 (anchored trust): only roots are registered, and a root ID, once
+        pinned, can never be bound to another key. Registering a non-root is
+        ignored: intermediate keys come from parent-signed credentials, so a
+        compromised agent has nothing to overwrite."""
+        if self.params.anchored_trust:
+            if not root:
+                return
+            old = self._keys.get(agent_id)
+            if old is not None and old[0] != hpk:
+                raise TrustConflict(f"root {agent_id!r} is already pinned to another key")
         self._keys[agent_id] = (hpk, vk if vk is not None else load_vk(hpk))
         self._cred_ok.clear()
         if root:
             self._roots.add(agent_id)
+
+    def trusted_key_count(self) -> int:
+        """How many keys this verifier must hold (O(N) in paper mode, #roots with Fix 8)."""
+        return len(self._keys)
 
     def forget_key(self, agent_id: str) -> None:
         self._keys.pop(agent_id, None)
@@ -154,9 +179,29 @@ class Verifier:
     # --- verification ----------------------------------------------------------
     def on_sentinel(self, parent_id: str, hb) -> bool:
         """Fix 4: a parent's signed revocation sentinel, pushed to verifiers.
-        Remembered for good: every later proof through that parent fails."""
+        Remembered for good: every later proof through that parent fails.
+
+        Fix 8: the verifier holds no key for an intermediate parent, so the
+        sentinel is checked against the key it carries and that key is what is
+        remembered. Only the key's owner can sign "I am revoked", so accepting
+        a self-signed sentinel is safe; nothing is keyed by the claimed ID."""
+        if not hb.is_sentinel:
+            return False
+        if self.params.anchored_trust:
+            root = self._keys.get(parent_id)
+            if root is not None and root[0] == hb.hpk:
+                hpk, vk = root
+            else:
+                try:
+                    hpk, vk = hb.hpk, load_vk(hb.hpk)
+                except Exception:
+                    return False
+            if not verify_heartbeat_sig(vk, hpk, hb.epoch, hb.sig):
+                return False
+            self._revoked_keys.add(hpk)
+            return True
         entry = self._keys.get(parent_id)
-        if entry is None or not hb.is_sentinel:
+        if entry is None:
             return False
         hpk, vk = entry
         if not verify_heartbeat_sig(vk, hpk, hb.epoch, hb.sig):
@@ -165,17 +210,24 @@ class Verifier:
         return True
 
     def _check_link(self, parent_id: Optional[str], cred: Credential, epoch: int,
-                    sig: bytes, now_epoch: int, level: int) -> Optional[VerifyResult]:
+                    sig: bytes, now_epoch: int, level: int,
+                    entry: Optional[tuple] = None) -> Optional[VerifyResult]:
+        """One parent -> child link. `entry` = (hpk, vk) of the parent when the
+        caller already knows it (Fix 8: from the parent's signed credential);
+        otherwise it is looked up by parent ID in the trust cache (paper)."""
         p = self.params
-        if p.replay_memory and parent_id in self._revoked_parents:
+        if p.replay_memory and not p.anchored_trust and parent_id in self._revoked_parents:
             return VerifyResult(False, Reason.SENTINEL, level)
         r = freshness(epoch, now_epoch, p)
         if r:
             return VerifyResult(False, r, level)
-        entry = self._keys.get(parent_id) if parent_id is not None else None
+        if entry is None and not p.anchored_trust:
+            entry = self._keys.get(parent_id) if parent_id is not None else None
         if entry is None:
             return VerifyResult(False, Reason.NO_CACHED_KEY, level)
         hpk, vk = entry
+        if p.replay_memory and p.anchored_trust and hpk in self._revoked_keys:
+            return VerifyResult(False, Reason.SENTINEL, level)
         if p.hb_scheme == "hashchain":                      # Fix 3
             r = self._check_chain_value(cred, epoch, sig)
             if r is not None:
@@ -223,10 +275,39 @@ class Verifier:
             ok = verify_chain_value(cred.chain_anchor, cred.id, i, value, cred.chain_len)
         return None if ok else Reason.BAD_CHAIN_VALUE
 
+    def _anchored_entries(self, proof: AuthProof):
+        """Fix 8: the parent key for every level, taken from the parent's own
+        signed credential one level up; the top level must name a pinned root.
+        Returns a list of (hpk, vk) per level, or a VerifyResult on failure.
+        Every credential whose key is used here is itself checked one level up,
+        so the whole chain is anchored in the root key."""
+        creds = [proof.cred] + [l.cred for l in proof.ancestors]
+        entries = []
+        for k, cred in enumerate(creds):
+            if k + 1 < len(creds):
+                parent = creds[k + 1]
+                if parent.id != cred.parent_id:
+                    return VerifyResult(False, Reason.BROKEN_CHAIN, k + 1)
+                if not parent.hpk:
+                    return VerifyResult(False, Reason.MALFORMED, k + 1)
+                try:
+                    entries.append((parent.hpk, load_vk(parent.hpk)))
+                except Exception:
+                    return VerifyResult(False, Reason.MALFORMED, k + 1)
+            else:
+                if cred.parent_id not in self._roots:
+                    return VerifyResult(False, Reason.UNTRUSTED_ROOT, k + 1)
+                entries.append(self._keys[cred.parent_id])
+        return entries
+
     def verify(self, proof: AuthProof, challenge: bytes,
-               action: Optional[str] = None) -> VerifyResult:
+               action: Optional[str] = None, channel_binding: bytes = b"") -> VerifyResult:
         if not self._take_challenge(challenge):
             return VerifyResult(False, Reason.UNKNOWN_CHALLENGE)
+        # Fix 9: the proof must have been made for this verifier. (Rewriting the
+        # field does not help: it is covered by the child's signature below.)
+        if self.params.bind_audience and proof.audience != self.verifier_id:
+            return VerifyResult(False, Reason.WRONG_AUDIENCE)
         # Fix 4: with an authenticated clock, refuse to judge freshness when
         # trusted time is not available (fail closed).
         trusted = getattr(self.clock, "trusted", None)
@@ -251,6 +332,19 @@ class Verifier:
                     return VerifyResult(False, Reason.SCOPE_ESCALATION, i)
                 child = link.cred
 
+        if self.params.anchored_trust:
+            # Fix 8: every level's parent key comes from the chain itself.
+            entries = self._anchored_entries(proof)
+            if isinstance(entries, VerifyResult):
+                return entries
+            levels = [(proof.cred, proof.epoch, proof.hb_sig)] + \
+                     [(l.cred, l.epoch, l.sig) for l in proof.ancestors]
+            for k, ((cred, ep, sig), entry) in enumerate(zip(levels, entries)):
+                bad = self._check_link(cred.parent_id, cred, ep, sig, now_epoch, k, entry)
+                if bad is not None:
+                    return bad
+            return self._check_child_sig(proof, challenge, channel_binding)
+
         # Steps 1-3 for the immediate parent.
         bad = self._check_link(proof.cred.parent_id, proof.cred, proof.epoch,
                                proof.hb_sig, now_epoch, 0)
@@ -270,14 +364,19 @@ class Verifier:
                 expected_parent = link.cred.parent_id
             if expected_parent not in self._roots:
                 return VerifyResult(False, Reason.BROKEN_CHAIN, len(proof.ancestors) + 1)
+        return self._check_child_sig(proof, challenge, channel_binding)
 
-        # Step 4: child signature over c || epoch || sigma_h.
+    def _check_child_sig(self, proof: AuthProof, challenge: bytes,
+                         channel_binding: bytes) -> VerifyResult:
+        """Step 4: child signature over c || epoch || sigma_h [|| H(action)] [|| audience]."""
         try:
             child_vk = load_vk(proof.cred.pk)
         except Exception:
             return VerifyResult(False, Reason.MALFORMED)
         act = proof.action if self.params.bind_action else None
+        aud = self.verifier_id if self.params.bind_audience else None
         if not verify_msg(child_vk, proof.child_sig,
-                          proof_data(challenge, proof.epoch, proof.hb_sig, act)):
+                          proof_data(challenge, proof.epoch, proof.hb_sig, act, aud,
+                                     channel_binding)):
             return VerifyResult(False, Reason.BAD_CHILD_SIG)
         return OK

@@ -2,6 +2,8 @@ rust/target/
 python/.venv/
 zk/node_modules/
 zk/build/
+formal/.tools/
+formal/out/
 __pycache__/
 .pytest_cache/
 .DS_Store

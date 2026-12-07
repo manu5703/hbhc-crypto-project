@@ -32,6 +32,11 @@ class Params:
     bind_action: bool = False     # Fix 6: signed scopes + action bound into the proof
     hb_scheme: str = "ecdsa"      # Fix 3: "ecdsa" (paper) or "hashchain"
     chain_len: int = 360          # Fix 3: chain length T in epochs (credential lifetime)
+    # --- HBHC-v2 (docs/HBHC_V2.md) -------------------------------------------
+    anchored_trust: bool = False  # Fix 8: child hpk inside the signed credential; verifiers
+                                  #        trust pinned root keys only, never agent IDs
+    bind_audience: bool = False   # Fix 9: proof names the verifier (+ channel binding)
+    self_keys: bool = False       # Fix 10: children generate their own keys (no escrow)
 
     def __post_init__(self):
         if self.hb_scheme not in ("ecdsa", "hashchain"):
@@ -39,8 +44,20 @@ class Params:
         if self.hb_scheme == "hashchain" and not self.signed_creds:
             # The chain anchor is only trustworthy inside a parent-signed credential.
             raise ValueError("hb_scheme='hashchain' requires signed_creds=True (Fix 1)")
+        if self.anchored_trust and not self.signed_creds:
+            # The child's heartbeat key is only trustworthy inside a signed credential.
+            raise ValueError("anchored_trust=True requires signed_creds=True (Fix 1)")
         if self.chain_len < 1:
             raise ValueError("chain_len must be >= 1")
+
+    @classmethod
+    def v2(cls, **kw) -> "Params":
+        """HBHC-v2: every switch that the formal model needs for all properties
+        (Fixes 1, 2, 4, 6, 8, 9, 10). Pass hb_scheme="hashchain" for Fix 3."""
+        on = dict(signed_creds=True, per_child_hb=True, replay_memory=True, bind_action=True,
+                  anchored_trust=True, bind_audience=True, self_keys=True)
+        on.update(kw)
+        return cls(**on)
 
     @property
     def per_child(self) -> bool:

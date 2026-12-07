@@ -96,8 +96,13 @@ class Agent:
     def spawn(self, child_id: str, register: bool = True, scope: tuple = (),
               expires_at: float = 0.0, **kw) -> "Agent":
         """Derive the child's keys, issue its credential, start heartbeats.
-        Fix 1: with params.signed_creds the parent signs the credential."""
-        keys = self.keys.derive_child(child_id)
+        Fix 1: with params.signed_creds the parent signs the credential.
+        Fix 10: with params.self_keys the child generates its own key pair and
+        hands the parent only its public keys (like a certificate request), so
+        no ancestor can sign as the child. Fix 8: the credential also
+        certifies the child's heartbeat key, and nothing is registered with
+        verifiers, which trust only the root."""
+        keys = AgentKeys.generate() if self.params.self_keys else self.keys.derive_child(child_id)
         chain_kw = {}
         if self.params.hb_scheme == "hashchain":            # Fix 3
             chain = HashChain.new(child_id, self.params.chain_len)
@@ -107,13 +112,15 @@ class Agent:
                             chain_len=chain.length)
         cred = create_credential(child_id, keys.pk, self.keys.hpk, self.id, self.depth + 1,
                                  parent_keys=self.keys if self.params.signed_creds else None,
-                                 scope=scope, expires_at=expires_at, **chain_kw)
+                                 scope=scope, expires_at=expires_at,
+                                 child_hpk=keys.hpk if self.params.anchored_trust else b"",
+                                 **chain_kw)
         kw.setdefault("buffer_epochs", self.buffer_epochs)
         kw.setdefault("heartbeat_phase", self.heartbeat_phase)
         child = Agent(child_id, keys, self.params, self.sched, self.network, cred=cred,
                       parent=self, verifiers=self.verifiers, **kw)
         self.children[child_id] = child
-        if register:
+        if register and not self.params.anchored_trust:
             for v in self.verifiers:  # trust establishment: cache child's hpk
                 v.register_key(child_id, keys.hpk)
         if self._ticking:
@@ -286,22 +293,28 @@ class Agent:
 
     # --- authentication ---------------------------------------------------------
     def make_proof(self, challenge: bytes, now: Optional[float] = None,
-                   action: Optional[str] = None) -> Optional[AuthProof]:
-        """A (possibly zombie or compromised) agent always *tries*; the verifier decides."""
+                   action: Optional[str] = None, audience: Optional[str] = None,
+                   channel_binding: bytes = b"") -> Optional[AuthProof]:
+        """A (possibly zombie or compromised) agent always *tries*; the verifier decides.
+        Fix 9: `audience` is the verifier the agent is actually connected to;
+        an honest agent sets it itself and never takes it from the peer."""
         now = self.sched.now() if now is None else now
         b = self.current_bundle(now)
         if b is None or self.cred is None:
             return None
         # Paper mode has no notion of actions: the proof is the paper's proof.
         act = action if self.params.bind_action else None
-        return auth_proof(self.keys, self.cred, b, challenge, act)
+        aud = audience if self.params.bind_audience else None
+        return auth_proof(self.keys, self.cred, b, challenge, act, aud, channel_binding)
 
-    def authenticate(self, verifier: Verifier, action: Optional[str] = None) -> VerifyResult:
+    def authenticate(self, verifier: Verifier, action: Optional[str] = None,
+                     channel_binding: bytes = b"") -> VerifyResult:
         c = verifier.issue_challenge()
-        p = self.make_proof(c, action=action)
+        p = self.make_proof(c, action=action, audience=verifier.verifier_id,
+                            channel_binding=channel_binding)
         if p is None:
             return VerifyResult(False, Reason.NO_HEARTBEAT)
-        return verifier.verify(p, c, action)
+        return verifier.verify(p, c, action, channel_binding)
 
     # --- revocation ---------------------------------------------------------------
     def revoke(self) -> None:

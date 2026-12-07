@@ -9,7 +9,7 @@ from .heartbeat import (HEARTBEAT_LEN, Heartbeat, heartbeat_for_epoch, heartbeat
                         precompute_heartbeats, sentinel_heartbeat)
 from .credential import Credential, create_credential, hb_binding
 from .proof import AuthProof, ChainLink, HeartbeatBundle, auth_proof
-from .verifier import Reason, Verifier, VerifyResult, verify_auth
+from .verifier import Reason, TrustConflict, Verifier, VerifyResult, verify_auth
 from .agent import Agent, AgentState
 from .scheduler import AsyncioScheduler, SimScheduler
 from .transport import Channel, DualPath, Network

@@ -1,0 +1,1170 @@
+{
+  "experiment": "exp12_tuning",
+  "machine": {
+    "python": "3.14.7",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpus": 10
+  },
+  "time": "2026-12-05T18:07:48",
+  "epochs": 1500,
+  "children": 100,
+  "seeds": 3,
+  "iid": [
+    {
+      "loss": 0.1,
+      "max_age": 1,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 4573,
+      "warm_attempts": 449400,
+      "warm_denied": 4548,
+      "warm_ci95": [
+        0.009792355966699548,
+        0.010447964460536767
+      ],
+      "model_from_spawn": 0.010059999999999816,
+      "model_warm": 0.010000000000000002,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 67,
+      "warm_attempts": 448800,
+      "warm_denied": 42,
+      "warm_ci95": [
+        6.323761353482318e-05,
+        0.00012392816186624633
+      ],
+      "model_from_spawn": 0.00017379999999999032,
+      "model_warm": 0.00010000000000000002,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.2,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 806,
+      "warm_attempts": 448800,
+      "warm_denied": 752,
+      "warm_ci95": [
+        0.0015329554696181145,
+        0.001818203175658178
+      ],
+      "model_from_spawn": 0.0017621333333333136,
+      "model_warm": 0.0016000000000000003,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.3,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 3760,
+      "warm_attempts": 448800,
+      "warm_denied": 3657,
+      "warm_ci95": [
+        0.007807460612126755,
+        0.008489330831723513
+      ],
+      "model_from_spawn": 0.008361800000000209,
+      "model_warm": 0.0081,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.3,
+      "max_age": 1,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 3701,
+      "warm_attempts": 449400,
+      "warm_denied": 3669,
+      "warm_ci95": [
+        0.00785533507309646,
+        0.008473102844126506
+      ],
+      "model_from_spawn": 0.008154600000000192,
+      "model_warm": 0.0081,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.3,
+      "max_age": 3,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 66,
+      "warm_attempts": 448800,
+      "warm_denied": 33,
+      "warm_ci95": [
+        4.60813954174817e-05,
+        0.00010097742811193005
+      ],
+      "model_from_spawn": 0.00013136477999999374,
+      "model_warm": 6.560999999999999e-05,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.3,
+      "max_age": 1,
+      "paths": 1,
+      "buffer": 2,
+      "attempts": 450000,
+      "denied": 3865,
+      "warm_attempts": 449100,
+      "warm_denied": 3769,
+      "warm_ci95": [
+        0.008095916531837962,
+        0.008688763940217259
+      ],
+      "model_from_spawn": 0.008307200000000204,
+      "model_warm": 0.0081,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.5,
+      "max_age": 1,
+      "paths": 1,
+      "buffer": 4,
+      "attempts": 450000,
+      "denied": 1993,
+      "warm_attempts": 448500,
+      "warm_denied": 1792,
+      "warm_ci95": [
+        0.003798032646301066,
+        0.004193048736084664
+      ],
+      "model_from_spawn": 0.004338541666666667,
+      "model_warm": 0.00390625,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 4,
+      "attempts": 450000,
+      "denied": 41,
+      "warm_attempts": 447900,
+      "warm_denied": 0,
+      "warm_ci95": [
+        0.0,
+        0.0
+      ],
+      "model_from_spawn": 6.733400006683075e-05,
+      "model_warm": 1.0000000000000008e-16,
+      "model_in_ci": "too rare to resolve"
+    }
+  ],
+  "bursty": [
+    {
+      "loss": 0.1,
+      "mean_burst_s": 5.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 383,
+      "warm_attempts": 448800,
+      "warm_denied": 355,
+      "warm_ci95": [
+        0.0006907738238244904,
+        0.0008912226111131209
+      ],
+      "model_bursty": 0.0007707388383224097,
+      "model_iid": 0.00010000000000000002,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 5.0,
+      "max_age": 3,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 7,
+      "warm_attempts": 448800,
+      "warm_denied": 0,
+      "warm_ci95": [
+        0.0,
+        0.0
+      ],
+      "model_bursty": 5.940383568985776e-07,
+      "model_iid": 1.0000000000000008e-08,
+      "model_in_ci": "too rare to resolve"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 5.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 4,
+      "attempts": 450000,
+      "denied": 31,
+      "warm_attempts": 447900,
+      "warm_denied": 3,
+      "warm_ci95": [
+        0.0,
+        1.4251946016846981e-05
+      ],
+      "model_bursty": 5.9403835689857765e-06,
+      "model_iid": 1.0000000000000008e-16,
+      "model_in_ci": "too rare to resolve"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 5.0,
+      "max_age": 1,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 185,
+      "warm_attempts": 449400,
+      "warm_denied": 178,
+      "warm_ci95": [
+        0.00033517469468263627,
+        0.00045699263954077275
+      ],
+      "model_bursty": 0.00039018583230128554,
+      "model_iid": 0.00010000000000000005,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 10.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 2830,
+      "warm_attempts": 448800,
+      "warm_denied": 2794,
+      "warm_ci95": [
+        0.005876336529540669,
+        0.0065746438626161936
+      ],
+      "model_bursty": 0.006222798146388115,
+      "model_iid": 0.00010000000000000002,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 10.0,
+      "max_age": 3,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 20,
+      "warm_attempts": 448800,
+      "warm_denied": 13,
+      "warm_ci95": [
+        1.2344956956416391e-05,
+        4.558730685820037e-05
+      ],
+      "model_bursty": 3.872321677069136e-05,
+      "model_iid": 1.0000000000000008e-08,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 10.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 4,
+      "attempts": 450000,
+      "denied": 213,
+      "warm_attempts": 447900,
+      "warm_denied": 177,
+      "warm_ci95": [
+        0.0003169422440427141,
+        0.00047341274591040044
+      ],
+      "model_bursty": 0.0003872321677069135,
+      "model_iid": 1.0000000000000008e-16,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 10.0,
+      "max_age": 1,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 686,
+      "warm_attempts": 449400,
+      "warm_denied": 679,
+      "warm_ci95": [
+        0.0013791033519649416,
+        0.001642703501617613
+      ],
+      "model_bursty": 0.0015703283661515869,
+      "model_iid": 0.00010000000000000005,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 30.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 16825,
+      "warm_attempts": 448800,
+      "warm_denied": 16758,
+      "warm_ci95": [
+        0.036030536034633916,
+        0.03864860835039282
+      ],
+      "model_bursty": 0.037547744174140474,
+      "model_iid": 0.00010000000000000002,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 30.0,
+      "max_age": 3,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 682,
+      "warm_attempts": 448800,
+      "warm_denied": 669,
+      "warm_ci95": [
+        0.0012915597383024908,
+        0.0016897236841574021
+      ],
+      "model_bursty": 0.0014098330925666998,
+      "model_iid": 1.0000000000000008e-08,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 30.0,
+      "max_age": 3,
+      "paths": 1,
+      "buffer": 4,
+      "attempts": 450000,
+      "denied": 6345,
+      "warm_attempts": 447900,
+      "warm_denied": 6259,
+      "warm_ci95": [
+        0.013160538992968356,
+        0.014787663730853925
+      ],
+      "model_bursty": 0.014098330925666994,
+      "model_iid": 1.0000000000000008e-16,
+      "model_in_ci": "yes"
+    },
+    {
+      "loss": 0.1,
+      "mean_burst_s": 30.0,
+      "max_age": 1,
+      "paths": 2,
+      "buffer": 1,
+      "attempts": 450000,
+      "denied": 2425,
+      "warm_attempts": 449400,
+      "warm_denied": 2415,
+      "warm_ci95": [
+        0.004982788085708875,
+        0.005764875465692995
+      ],
+      "model_bursty": 0.005204622483077451,
+      "model_iid": 0.00010000000000000005,
+      "model_in_ci": "yes"
+    }
+  ],
+  "buffer_window": [
+    {
+      "buffer": 1,
+      "window_s": 8.0,
+      "theorem1_bound_s": 8.0,
+      "model_bound_s": 8.0
+    },
+    {
+      "buffer": 2,
+      "window_s": 10.0,
+      "theorem1_bound_s": 8.0,
+      "model_bound_s": 10.0
+    },
+    {
+      "buffer": 4,
+      "window_s": 13.999999999999996,
+      "theorem1_bound_s": 8.0,
+      "model_bound_s": 14.0
+    },
+    {
+      "buffer": 8,
+      "window_s": 21.999999999999996,
+      "theorem1_bound_s": 8.0,
+      "model_bound_s": 22.0
+    }
+  ],
+  "recipes": [
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 2,
+      "best": {
+        "dh": 5.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 0.0001,
+        "bytes_per_s": 33.6
+      },
+      "best_single_path": {
+        "dh": 5.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 0.0001,
+        "bytes_per_s": 33.6
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 2,
+      "best": {
+        "dh": 5.0,
+        "max_age": 1,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 3.689837729232258e-05,
+        "bytes_per_s": 67.2
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 2,
+      "best": {
+        "dh": 20.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 0.0001,
+        "bytes_per_s": 8.4
+      },
+      "best_single_path": {
+        "dh": 20.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 0.0001,
+        "bytes_per_s": 8.4
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 2,
+      "best": {
+        "dh": 20.0,
+        "max_age": 1,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 1.9966363163404756e-06,
+        "bytes_per_s": 16.8
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 2,
+      "best": {
+        "dh": 60.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 0.0001,
+        "bytes_per_s": 2.8
+      },
+      "best_single_path": {
+        "dh": 60.0,
+        "max_age": 1,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 0.0001,
+        "bytes_per_s": 2.8
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 2,
+      "best": {
+        "dh": 40.0,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 7.515526239083358e-06,
+        "bytes_per_s": 4.2
+      },
+      "best_single_path": {
+        "dh": 40.0,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 7.515526239083358e-06,
+        "bytes_per_s": 4.2
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 3,
+      "best": {
+        "dh": 3.3333333333333335,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 50.4
+      },
+      "best_single_path": {
+        "dh": 3.3333333333333335,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 50.4
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 3,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 3,
+      "best": {
+        "dh": 13.333333333333334,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 12.6
+      },
+      "best_single_path": {
+        "dh": 13.333333333333334,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 12.6
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 3,
+      "best": {
+        "dh": 13.333333333333334,
+        "max_age": 2,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 5.118007988322938e-07,
+        "bytes_per_s": 25.2
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 3,
+      "best": {
+        "dh": 40.0,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 4.2
+      },
+      "best_single_path": {
+        "dh": 40.0,
+        "max_age": 2,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 1.0000000000000002e-06,
+        "bytes_per_s": 4.2
+      }
+    },
+    {
+      "loss": 0.01,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 3,
+      "best": {
+        "dh": 60.0,
+        "max_age": 1,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 1.5152764714794423e-08,
+        "bytes_per_s": 5.6
+      },
+      "best_single_path": {
+        "dh": 24.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 9.096240352186287e-07,
+        "bytes_per_s": 7.0
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 2.5,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 67.2
+      },
+      "best_single_path": {
+        "dh": 2.5,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 67.2
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 10.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 16.8
+      },
+      "best_single_path": {
+        "dh": 10.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 16.8
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": {
+        "dh": 20.0,
+        "max_age": 1,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 6.866022642528039e-05,
+        "bytes_per_s": 16.8
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 5.6
+      },
+      "best_single_path": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 6.250000000000001e-06,
+        "bytes_per_s": 5.6
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 3.692516472506767e-05,
+        "bytes_per_s": 5.6
+      },
+      "best_single_path": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 3.692516472506767e-05,
+        "bytes_per_s": 5.6
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 5,
+      "best": {
+        "dh": 2.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 84.0
+      },
+      "best_single_path": {
+        "dh": 2.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 84.0
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 5,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 5,
+      "best": {
+        "dh": 8.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 21.0
+      },
+      "best_single_path": {
+        "dh": 8.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 21.0
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 5,
+      "best": {
+        "dh": 0.7843137254901961,
+        "max_age": 50,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 9.975075496326956e-07,
+        "bytes_per_s": 428.40000000000003
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 5,
+      "best": {
+        "dh": 24.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 7.0
+      },
+      "best_single_path": {
+        "dh": 24.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 3.125000000000001e-07,
+        "bytes_per_s": 7.0
+      }
+    },
+    {
+      "loss": 0.05,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 5,
+      "best": {
+        "dh": 40.0,
+        "max_age": 2,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 4.219692056278278e-08,
+        "bytes_per_s": 8.4
+      },
+      "best_single_path": {
+        "dh": 8.0,
+        "max_age": 14,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 9.285891316121307e-07,
+        "bytes_per_s": 21.0
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 2.5,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 67.2
+      },
+      "best_single_path": {
+        "dh": 2.5,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 67.2
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 10.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 16.8
+      },
+      "best_single_path": {
+        "dh": 10.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 16.8
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": {
+        "dh": 13.333333333333334,
+        "max_age": 2,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 8.605023712061651e-05,
+        "bytes_per_s": 25.2
+      },
+      "best_single_path": null
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 4,
+      "best": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 5.6
+      },
+      "best_single_path": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 0.00010000000000000002,
+        "bytes_per_s": 5.6
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 0.0001,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 4,
+      "best": {
+        "dh": 24.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 6.978927976585465e-05,
+        "bytes_per_s": 7.0
+      },
+      "best_single_path": {
+        "dh": 24.0,
+        "max_age": 4,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 6.978927976585465e-05,
+        "bytes_per_s": 7.0
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": null,
+      "k_iid": 6,
+      "best": {
+        "dh": 1.6666666666666667,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 100.8
+      },
+      "best_single_path": {
+        "dh": 1.6666666666666667,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 10.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 100.8
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 10.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 6,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": null,
+      "k_iid": 6,
+      "best": {
+        "dh": 6.666666666666667,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 25.2
+      },
+      "best_single_path": {
+        "dh": 6.666666666666667,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 40.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 25.2
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 40.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 6,
+      "best": null,
+      "best_single_path": null
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": null,
+      "k_iid": 6,
+      "best": {
+        "dh": 20.0,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 8.4
+      },
+      "best_single_path": {
+        "dh": 20.0,
+        "max_age": 5,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 1.0000000000000004e-06,
+        "bytes_per_s": 8.4
+      }
+    },
+    {
+      "loss": 0.1,
+      "target": 1e-06,
+      "bound_s": 120.0,
+      "mean_burst_s": 10.0,
+      "k_iid": 6,
+      "best": {
+        "dh": 30.0,
+        "max_age": 3,
+        "paths": 2,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 5.315534901513628e-08,
+        "bytes_per_s": 11.2
+      },
+      "best_single_path": {
+        "dh": 2.7906976744186047,
+        "max_age": 42,
+        "paths": 1,
+        "buffer": 1,
+        "bound": 120.0,
+        "deny": 9.894573163278168e-07,
+        "bytes_per_s": 60.199999999999996
+      }
+    }
+  ]
+}
